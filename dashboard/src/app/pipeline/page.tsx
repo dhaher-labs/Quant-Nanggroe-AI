@@ -159,7 +159,17 @@ export default function PipelinePage() {
   const fetchPipelineStatus = useCallback(async () => {
     try {
       const data = await apiRequest<{ stages?: PipelineComponent[] }>("/api/pipeline/status");
-      if (data?.stages && Array.isArray(data.stages)) setLiveData(data.stages);
+      if (data?.stages && Array.isArray(data.stages)) {
+        // ponytail: API stages carry no icon component (JSON strings) — reattach
+        // static icons by id or React #130. Fallback Activity.
+        const icons: Record<string, PipelineComponent["icon"]> = Object.fromEntries(
+          PIPELINE_COMPONENTS.map((c) => [c.id, c.icon]),
+        );
+        setLiveData(data.stages.map((s) => ({
+          ...s,
+          icon: typeof s.icon === "function" ? s.icon : (icons[s.id] ?? Activity),
+        })));
+      }
       setError(null);
     } catch {
       console.debug("Pipeline API fetch failed");
@@ -360,7 +370,7 @@ export default function PipelinePage() {
           { label: "Total Stages", value: components.length, icon: GitBranch, color: "text-blue-400" },
           { label: "Operational", value: components.filter((c: PipelineComponent) => c.status === "operational").length, icon: CheckCircle2, color: "text-emerald-400" },
           { label: "Degraded", value: components.filter((c) => (c.status as string) === "degraded").length, icon: AlertTriangle, color: "text-amber-400" },
-          { label: "Health", value: `${Math.round((components.filter((c: PipelineComponent) => c.status === "operational").length / components.length) * 100)}%`, icon: Activity, color: "text-violet-400" },
+          { label: "Health", value: `${Math.round((components.filter((c: PipelineComponent) => c.status === "operational").length / components.length) * 100)}%`, icon: Activity, color: "text-emerald-400" },
         ].map((stat) => (
           <div key={stat.label} className="rounded-xl bg-white/[0.03] border border-white/[0.06] p-4 backdrop-blur-sm hover:border-white/10 transition-colors duration-200">
             <div className="flex items-center gap-3">

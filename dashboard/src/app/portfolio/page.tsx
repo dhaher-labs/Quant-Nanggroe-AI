@@ -115,10 +115,10 @@ function PortfolioDashboardContent() {
         <p className="text-sm text-white/40">Cross-broker aggregation • Real-time risk analytics • Multi-asset allocation</p>
       </div>
 
-      {/* Summary Cards */}
+      {/* Summary Cards: asymmetric hero + pair */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatusCard title="Portfolio Value" value={portfolioValue} change={totalPnlPct} changeLabel="all time" variant="success" format="currency" loading={loading}
-          icon={<Briefcase className="w-4 h-4" />} />
+          icon={<Briefcase className="w-4 h-4" />} className="col-span-2" />
         <StatusCard title="Day P&L" value={dailyPnl} change={dailyPnlPct} changeLabel="today" variant={dailyPnl >= 0 ? "success" : "danger"} format="currency" loading={loading}
           icon={<TrendingUp className="w-4 h-4" />} />
         <StatusCard title="Total Positions" value={positions.length} format="number" subtitle={`cross ${brokerCount} brokers`} loading={loading}
@@ -172,6 +172,13 @@ function PortfolioDashboardContent() {
 
             {/* Allocation */}
             <ChartCard title="Asset Allocation" subtitle="Cross-broker breakdown">
+              {allocations.length === 0 && !loading ? (
+                <div className="h-52 flex flex-col items-center justify-center gap-1 text-center">
+                  <p className="text-xs text-white/40">No holdings yet</p>
+                  <p className="text-[10px] text-white/20">Open a position to populate allocation</p>
+                </div>
+              ) : (
+              <>
               <div className="h-52">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
@@ -193,6 +200,8 @@ function PortfolioDashboardContent() {
                   </div>
                 ))}
               </div>
+              </>
+              )}
             </ChartCard>
           </div>
         </TabsContent>

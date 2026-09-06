@@ -755,6 +755,9 @@ export const strategiesApi = {
     apiRequest<{ success: boolean }>(`/api/strategies/${id}/params`, { method: "PUT", body: params }),
   performance: (id: string) =>
     apiRequest<StrategyPerformance>(`/api/strategies/${id}/performance`),
+  // ponytail: one call for all rows; per-id stays as fallback
+  performanceAll: () =>
+    apiRequest<Record<string, StrategyPerformance | null>>(`/api/strategies/performance`),
   compare: (ids: string[]) =>
     apiRequest<StrategyComparison>(`/api/strategies/compare`, { method: "POST", body: { ids } }),
 };

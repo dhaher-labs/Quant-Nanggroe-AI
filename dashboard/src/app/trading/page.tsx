@@ -25,7 +25,8 @@ import {
   Keyboard, Percent, DollarSign, SlidersHorizontal,
 } from "lucide-react";
 
-const WATCHLIST_DEFAULT = ["BTC/USDT", "ETH/USDT", "XAU/USD", "NVDA", "AAPL"];
+// ponytail: FX first — backend serves MT5 FX, crypto 503s with no exchange keys
+const WATCHLIST_DEFAULT = ["EURUSD", "GBPUSD", "USDJPY", "XAUUSD", "AAPL"];
 const KEYBOARD_SHORTCUTS = [
   { key: "Ctrl+Enter", action: "Submit order" },
   { key: "F1", action: "Toggle Buy/Sell" },
@@ -74,7 +75,7 @@ function TradingDashboardContent() {
   const { realtimePrices, refreshAll } = useAppStore();
 
   const [activeAccount, setActiveAccount] = useState("");
-  const [orderSymbol, setOrderSymbol] = useState("BTC/USDT");
+  const [orderSymbol, setOrderSymbol] = useState("EURUSD");
   const [orderSide, setOrderSide] = useState<"buy" | "sell">("buy");
   const [orderType, setOrderType] = useState("market");
   const [orderQty, setOrderQty] = useState("0.01");
@@ -422,17 +423,17 @@ function TradingDashboardContent() {
         </div>
       </Card>
 
-      {/* Aggregated Stats Bar */}
+      {/* Aggregated Stats Bar: asymmetric hero + pair */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         <StatusCard title="Total P&L" value={totalPnl} change={totalPnl} changeLabel="unrealized"
-          variant={totalPnl >= 0 ? "success" : "danger"} format="currency" icon={<Wallet className="w-4 h-4" />} loading={loading} />
+          variant={totalPnl >= 0 ? "success" : "danger"} format="currency" icon={<Wallet className="w-4 h-4" />} loading={loading} className="col-span-2" />
         <StatusCard title="Win Rate" value={winRate.toFixed(1)} format="percent" variant="info"
           icon={<TrendingUp className="w-4 h-4" />} subtitle={`${winningPos}/${positions.length} positions`} loading={loading} />
         <StatusCard title="Avg R:R" value={avgRR.toFixed(2)} format="text" variant="default"
           icon={<BarChart3 className="w-4 h-4" />} subtitle="per position" loading={loading} />
         <StatusCard title="Open P&L" value={openPnl} change={openPnl}
           variant={openPnl >= 0 ? "success" : "danger"} format="currency"
-          icon={<Activity className="w-4 h-4" />} loading={loading} />
+          icon={<Activity className="w-4 h-4" />} loading={loading} className="col-span-2 md:col-span-2" />
       </div>
 
       {/* Main Trading Grid */}

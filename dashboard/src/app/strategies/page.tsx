@@ -97,21 +97,21 @@ function StrategiesContent() {
     setLoadingPerf(prev => ({ ...prev, [id]: false }));
   };
 
-  // ponytail: perf fetch lives here (pool of 4), never in render —
-  // render-side loadPerf caused #185 loop + 180 parallel reqs + 429 storm
+  // ponytail: single batch call, never per-row — 180 parallel reqs tripped 429.
+  // Per-id loadPerf stays only as fallback for rows missing from batch.
   useEffect(() => {
     if (strategies.length === 0) return;
     let cancelled = false;
-    const ids = strategies.map((s) => s.id);
     (async () => {
-      const POOL = 4;
-      for (let i = 0; i < ids.length; i += POOL) {
+      try {
+        const all = await strategiesApi.performanceAll();
         if (cancelled) return;
-        await Promise.allSettled(ids.slice(i, i + POOL).map((id) => loadPerf(id)));
-      }
+        const next: Record<string, StrategyPerformance> = {};
+        for (const [id, p] of Object.entries(all)) if (p) next[id] = p;
+        setPerfData(next);
+      } catch { /* batch unavailable; rows lazy-load individually */ }
     })();
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [strategies]);
 
   const runCompare = async () => {

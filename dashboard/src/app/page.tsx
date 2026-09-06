@@ -144,7 +144,9 @@ function DashboardContent() {
                   <div key={i} className="flex items-center gap-3 shrink-0">
                     <span className="text-xs font-medium text-white/70">{symbol}</span>
                     <span className="text-xs font-mono text-white">
-                      ${(data as any).price.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {Number.isFinite(Number((data as any).price))
+                        ? `$${Number((data as any).price).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                        : "—"}
                     </span>
                     <span className={cn(
                       "text-[10px] font-mono flex items-center gap-0.5",
@@ -172,17 +174,33 @@ function DashboardContent() {
         </div>
       )}
 
-      {/* ── Premium Metric Cards (Staggered Entry) ──────────────── */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+      {/* ── Metric strip: asymmetric 2fr hero + 1fr pair (agents live in System Health) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="stagger-3 col-span-2">
+          <Card className="relative overflow-hidden group p-5 transition-all duration-300 hover:-translate-y-0.5">
+            <div className="relative z-10 flex items-end justify-between gap-4">
+              <div>
+                <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-white/30">Portfolio</p>
+                <p className="text-3xl font-mono font-bold tracking-tight text-white mt-1">
+                  {formatCurrency(portfolioValue)}
+                </p>
+                <p className={cn("text-xs font-mono font-medium mt-1", dailyPnl >= 0 ? "text-profit" : "text-loss")}>
+                  {dailyPnl > 0 ? "+" : ""}{formatCurrency(dailyPnl)} today
+                  {portfolio?.total_value ? ` (${((dailyPnl / portfolio.total_value) * 100).toFixed(2)}%)` : ""}
+                </p>
+              </div>
+              <div className="p-2 rounded-xl bg-white/[0.04] text-white/30 group-hover:text-emerald-400 transition-colors">
+                <Wallet className="w-5 h-5" />
+              </div>
+            </div>
+          </Card>
+        </div>
         {([
-          { title: "Portfolio", value: portfolioValue, change: dailyPnl, icon: Wallet, variant: portfolioValue > 0 ? "success" as const : "default" as const, format: "currency" as const },
-          { title: "Day P&L", value: dailyPnl, change: portfolio?.total_value ? (dailyPnl / portfolio.total_value) * 100 : undefined, icon: TrendingUp, variant: dailyPnl >= 0 ? "success" as const : "danger" as const, format: "currency" as const },
-          { title: "Active Agents", value: `${activeAgents}/${agents.length || 0}`, icon: Bot, variant: activeAgents > 0 ? "success" as const : "default" as const, format: "text" as const },
-          { title: "Market Regime", value: regimeStr, icon: Radio, variant: regimeVariant, format: "text" as const },
+          { title: "Day P&L", value: formatCurrency(dailyPnl), icon: TrendingUp, tone: dailyPnl >= 0 ? "text-profit" : "text-loss" },
+          { title: "Market Regime", value: regimeStr, icon: Radio, tone: "text-white" },
         ]).map((card: any, i) => (
-          <div key={card.title} className={`stagger-${i + 3}`}>
-            <Card className="relative overflow-hidden group p-4 transition-all duration-300 hover:-translate-y-0.5">
-              <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+          <div key={card.title} className={`stagger-${i + 4}`}>
+            <Card className="relative overflow-hidden group p-4 transition-all duration-300 hover:-translate-y-0.5 h-full">
               <div className="relative z-10">
                 <div className="flex items-start justify-between mb-2">
                   <p className="text-[10px] font-medium uppercase tracking-[0.1em] text-white/30">{card.title}</p>
@@ -190,23 +208,9 @@ function DashboardContent() {
                     <card.icon className="w-4 h-4" />
                   </div>
                 </div>
-                <p className="text-xl font-mono font-bold tracking-tight text-white">
-                  {typeof card.value === "number" && card.format === "currency"
-                    ? formatCurrency(card.value)
-                    : card.value}
+                <p className={cn("text-xl font-mono font-bold tracking-tight", card.tone)}>
+                  {card.value}
                 </p>
-                {card.change !== undefined && (
-                  <div className="flex items-center gap-1 mt-1">
-                    {card.change > 0
-                      ? <ArrowUp className="w-3 h-3 text-profit" />
-                      : card.change < 0
-                        ? <ArrowDown className="w-3 h-3 text-loss" />
-                        : null}
-                    <span className={cn("text-xs font-mono font-medium", card.change >= 0 ? "text-profit" : "text-loss")}>
-                      {card.change > 0 ? "+" : ""}{card.change.toFixed(2)}%
-                    </span>
-                  </div>
-                )}
               </div>
             </Card>
           </div>
@@ -255,7 +259,7 @@ function DashboardContent() {
                       if (scheduler?.running) {
                         await schedulerApi.stop();
                       } else {
-                        await schedulerApi.start(30, ["BTC-USD", "ETH-USD"]);
+                        await schedulerApi.start(30, ["EURUSD", "GBPUSD"]);
                       }
                       const s = await schedulerApi.getStatus();
                       setScheduler(s);
@@ -341,8 +345,8 @@ function DashboardContent() {
                   { label: "Engine", icon: Activity, color: "text-emerald-400", status: "ONLINE" as const },
                   { label: "Agents", icon: Bot, color: "text-cyan-400", status: activeAgents > 0 ? "success" as const : "warning" as const, detail: `${activeAgents} active` },
                   { label: "WebSocket", icon: Wifi, color: wsConnected ? "text-emerald-400" : "text-amber-400", status: wsConnected ? "success" as const : "warning" as const, detail: wsConnected ? "CONNECTED" : "RECONNECT" },
-                  { label: "Pipeline", icon: GitBranch, color: "text-violet-400", status: scheduler?.running ? "success" as const : "warning" as const, detail: scheduler?.running ? "ACTIVE" : "STANDBY" },
-                  { label: "Regime", icon: Radio, color: "text-purple-400", status: regimeVariant, detail: `${regimeStr}${realtimeRegime?.confidence ? ` (${Math.round(realtimeRegime.confidence * 100)}%)` : ""}` },
+                  { label: "Pipeline", icon: GitBranch, color: "text-emerald-400", status: scheduler?.running ? "success" as const : "warning" as const, detail: scheduler?.running ? "ACTIVE" : "STANDBY" },
+                  { label: "Regime", icon: Radio, color: "text-white/40", status: regimeVariant, detail: `${regimeStr}${realtimeRegime?.confidence ? ` (${Math.round(realtimeRegime.confidence * 100)}%)` : ""}` },
                 ].map((svc) => (
                   <div key={svc.label} className="flex items-center justify-between p-2 rounded-lg bg-white/[0.02] border border-white/[0.04]">
                     <span className="text-xs text-white/60 flex items-center gap-2">
@@ -436,7 +440,7 @@ function DashboardContent() {
                   <div key={symbol} className="bbg-cell flex items-center justify-between">
                     <div>
                       <p className="text-[11px] font-medium text-white/70">{symbol}</p>
-                      <p className="text-[10px] text-white/30">Vol: {(data as any).change_24h ? `${(Math.abs(data as any).toFixed(0))}` : "—"}</p>
+                      <p className="text-[10px] text-white/30">Vol: {typeof (data as any).change_24h === "number" ? `${Math.abs((data as any).change_24h).toFixed(0)}` : "—"}</p>
                     </div>
                     <div className="text-right">
                       <p className="text-xs font-mono text-white font-medium">

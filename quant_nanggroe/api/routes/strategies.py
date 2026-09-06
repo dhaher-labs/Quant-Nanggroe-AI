@@ -277,6 +277,35 @@ async def update_strategy_params(name: str, params: Dict[str, Any]):
     return {"name": name, "enabled": cfg.enabled, "params": merged, "schema": schema}
 
 
+@router.get("/performance")
+async def get_all_performance():
+    """Batch walk-forward performance for all strategies (one call, not N).
+
+    ponytail: dashboard rendered 180 rows x 1 request each and tripped the
+    60/min limiter. Missing entries map to null; client skips them.
+    """
+    from quant_nanggroe.engine.strategies.registry import StrategyRegistry
+
+    wf = _load_wf_registry()
+    out: Dict[str, Any] = {}
+    for raw in StrategyRegistry.list_strategies():
+        canonical = _resolve_strategy(raw) or raw
+        entry = wf.get(canonical)
+        if not entry:
+            out[raw] = None
+            continue
+        summary = _wf_summary(canonical, entry)
+        out[raw] = {
+            "winRate": summary["win_rate_pct"],
+            "sharpe": summary["avg_oos_sharpe"],
+            "totalPnl": summary["total_oos_return"],
+            "trades": summary["n_windows"],
+            "period": "walk-forward",
+            "name": canonical,
+        }
+    return out
+
+
 @router.get("/{name}/performance")
 async def get_strategy_performance(name: str):
     """Walk-forward performance for a strategy (404 JSON when no WF entry exists)."""
