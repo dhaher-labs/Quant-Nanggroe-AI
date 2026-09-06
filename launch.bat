@@ -71,6 +71,7 @@ cd /d "%QNA_ROOT%dashboard"
 start "QNA-DASHBOARD" /B cmd /c "npm run dev 2>&1"
 cd /d "%QNA_ROOT%"
 echo Dashboard http://localhost:3000
+start http://localhost:3000
 goto :eof
 
 :test

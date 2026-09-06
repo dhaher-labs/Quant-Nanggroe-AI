@@ -198,7 +198,8 @@ export default function PipelinePage() {
   // ── PipelineCard (moved inside for closure access) ─────────────
   function PipelineCard({ component, index }: { component: PipelineComponent; index: number }) {
     const [expanded, setExpanded] = useState(false);
-    const Icon = component.icon;
+    // ponytail: API stages carry no component fn; fall back or React #130
+    const Icon = typeof component.icon === "function" ? component.icon : Activity;
     const isOperational = component.status === "operational";
     const statusColor = isOperational ? "text-emerald-400" : "text-gray-500";
     const statusBg = isOperational

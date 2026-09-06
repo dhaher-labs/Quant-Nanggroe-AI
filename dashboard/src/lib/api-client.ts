@@ -279,35 +279,72 @@ export const tradingApi = {
     apiRequest<TradeDetail>(`/api/trading/history/${id}`),
 };
 
+// ponytail: backend takes single-segment symbols (BTC-USD, AAPL); slash splits the route -> 404
+const apiSymbol = (s: string) => s.replace(/\//g, "-");
+
 export const marketApi = {
   getPrice: (symbol: string) =>
-    apiRequest<PriceResponse>(`/api/market/price/${symbol}`),
+    apiRequest<PriceResponse>(`/api/market/price/${apiSymbol(symbol)}`),
   getSentiment: () =>
     apiRequest<MarketSentiment>("/api/market/sentiment"),
   getCandles: (symbol: string) =>
-    apiRequest<CandleStick[]>(`/api/market/candles/${symbol}`),
+    apiRequest<CandleStick[]>(`/api/market/candles/${apiSymbol(symbol)}`),
   getSignals: () =>
     apiRequest<TradingSignal[]>("/api/market/signals"),
   getOrderBook: (symbol: string, limit: number = 20) =>
-    apiRequest<OrderBookResponse>(`/api/market/orderbook/${symbol}?limit=${limit}`),
+    apiRequest<OrderBookResponse>(`/api/market/orderbook/${apiSymbol(symbol)}?limit=${limit}`),
 };
+
+// ponytail: backend speaks snake_case; map to camelCase once at boundary
+type AnyRec = Record<string, unknown>;
+const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 
 export const portfolioApi = {
   getSummary: () =>
     apiRequest<PortfolioSummary>("/api/portfolio/summary"),
-  getPerformance: () =>
-    apiRequest<PerformanceMetrics>("/api/portfolio/performance"),
+  getPerformance: async (): Promise<PerformanceMetrics> => {
+    const r = await apiRequest<PerformanceMetrics & AnyRec>("/api/portfolio/performance");
+    return {
+      sharpe: num(r.sharpe ?? r.sharpe_ratio),
+      sortino: num(r.sortino ?? r.sortino_ratio),
+      calmar: num(r.calmar),
+      maxDrawdown: num(r.maxDrawdown ?? r.max_drawdown),
+      winRate: num(r.winRate ?? r.win_rate),
+      profitFactor: num(r.profitFactor ?? r.profit_factor),
+      avgWin: num(r.avgWin ?? r.avg_win),
+      avgLoss: num(r.avgLoss ?? r.avg_loss),
+      totalTrades: num(r.totalTrades ?? r.total_trades),
+      avgHoldingPeriod: typeof r.avgHoldingPeriod === "string" ? r.avgHoldingPeriod : "--",
+    };
+  },
   getEquityCurve: () =>
     apiRequest<EquityCurveResponse>("/api/portfolio/equity-curve"),
-  getRisk: () =>
-    apiRequest<RiskData>("/api/portfolio/risk"),
+  getRisk: async (): Promise<RiskData> => {
+    const r = await apiRequest<RiskData & AnyRec>("/api/portfolio/risk");
+    return {
+      var95: num(r.var95 ?? r.var_95),
+      var99: num(r.var99 ?? r.var_99),
+      cvar95: num(r.cvar95 ?? r.cvar_95),
+      maxDrawdown: num(r.maxDrawdown ?? r.max_drawdown),
+      currentDrawdown: num(r.currentDrawdown ?? r.current_drawdown),
+      kellyFraction: num(r.kellyFraction ?? r.kelly_fraction),
+      riskScore: num(r.riskScore ?? r.risk_score),
+      checks: Array.isArray(r.checks) ? r.checks : [],
+      correlationMatrix: Array.isArray(r.correlationMatrix) ? r.correlationMatrix : [],
+      correlationLabels: Array.isArray(r.correlationLabels) ? r.correlationLabels : [],
+    };
+  },
 };
 
 export const memoryApi = {
-  search: (q: string, type?: string) =>
-    apiRequest<MemorySearchResponse>(
+  // ponytail: backend returns {results:[]}; normalize to {entries:[]} at boundary
+  search: async (q: string, type?: string): Promise<MemorySearchResponse> => {
+    const r = await apiRequest<MemorySearchResponse & { results?: MemoryEntry[] }>(
       `/api/memory/search?q=${encodeURIComponent(q)}${type ? `&type=${type}` : ""}`,
-    ),
+    );
+    const entries = Array.isArray(r.entries) ? r.entries : (r.results ?? []);
+    return { entries, total: r.total ?? entries.length };
+  },
   store: (req: StoreMemoryRequest) =>
     apiRequest<{ id: string }>("/api/memory/store", { method: "POST", body: req }),
   getEntry: (id: string) =>
@@ -359,8 +396,11 @@ export const securityApi = {
 };
 
 export const toolsApi = {
-  list: () =>
-    apiRequest<Tool[]>("/api/tools/list"),
+  // ponytail: backend wraps in {tools:[...]}; unwrap at boundary
+  list: async (): Promise<Tool[]> => {
+    const r = await apiRequest<Tool[] | { tools?: Tool[] }>("/api/tools/list");
+    return Array.isArray(r) ? r : (r.tools ?? []);
+  },
   execute: (toolId: string, params: Record<string, unknown>) =>
     apiRequest<ExecuteToolResponse>(`/api/tools/${toolId}/execute`, {
       method: "POST",
@@ -761,8 +801,11 @@ export const configFilesApi = {
 // ── Committee / Evaluator API ─────────────────────────────────────
 
 export const committeeApi = {
-  listDecisions: (limit = 50) =>
-    apiRequest<CommitteeDecision[]>(`/api/council/list?limit=${limit}`),
+  // ponytail: backend wraps in {sessions:[]}; unwrap at boundary
+  listDecisions: async (limit = 50): Promise<CommitteeDecision[]> => {
+    const r = await apiRequest<CommitteeDecision[] | { sessions?: CommitteeDecision[] }>(`/api/council/list?limit=${limit}`);
+    return Array.isArray(r) ? r : (r.sessions ?? []);
+  },
   getStats: () =>
     apiRequest<CommitteeStats>("/api/council/stats"),
   getDecision: (id: string) =>
@@ -791,10 +834,33 @@ export const causalApi = {
     apiRequest<CotData>("/api/causal/cot"),
   getMsi: () =>
     apiRequest<MsiData>("/api/causal/msi"),
-  getSmtPairs: () =>
-    apiRequest<SmtPair[]>("/api/causal/smt/pairs"),
-  getThesis: () =>
-    apiRequest<ThesisData>("/api/causal/thesis"),
+  // ponytail: backend returns {pairs:{key:{pair_name,diverged,zscore}}}; map to array at boundary
+  getSmtPairs: async (): Promise<SmtPair[]> => {
+    const r = await apiRequest<SmtPair[] | { pairs?: SmtPair[] | Record<string, AnyRec> }>("/api/causal/smt/pairs");
+    if (Array.isArray(r)) return r;
+    const p = r.pairs;
+    if (Array.isArray(p)) return p;
+    if (p && typeof p === "object") {
+      return Object.entries(p).map(([k, v]) => ({
+        pair: typeof v.pair_name === "string" ? v.pair_name : k,
+        strength: num(v.strength ?? v.zscore),
+        divergence: Boolean(v.divergence ?? v.diverged ?? false),
+        description: typeof v.severity === "string" ? v.severity : "",
+      }) as SmtPair);
+    }
+    return [];
+  },
+  // ponytail: backend thesis guard returns {stage,action,n_active_theses}; map to display shape
+  getThesis: async (): Promise<ThesisData> => {
+    const r = await apiRequest<ThesisData & AnyRec>("/api/causal/thesis");
+    if (typeof r.current_thesis === "string") return r as ThesisData;
+    return {
+      current_thesis: typeof r.stage === "string" ? String(r.stage).replace(/_/g, " ") : "No active thesis",
+      confidence: num(r.confidence),
+      drift: num(r.drift),
+      factors: Array.isArray(r.factors) ? r.factors as string[] : [],
+    };
+  },
   getBiases: () =>
     apiRequest<BiasData[]>("/api/causal/biases"),
   getMacroWeather: () =>

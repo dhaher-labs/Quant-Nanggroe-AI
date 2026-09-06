@@ -1,44 +1,26 @@
 import { NextResponse } from "next/server";
-import { execSync } from "child_process";
-import path from "path";
 
-const QNA_ROOT = path.resolve(process.cwd(), "..");
-const PYTHON = process.env.QNA_PYTHON || "python3";
+// ponytail: proxy live backend. Previous execSync(python3) broke on Windows.
+const BACKEND = process.env.QNA_API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const API_KEY = process.env.QNAI_API_KEY || process.env.QNA_ADMIN_API_KEY || "";
 
 /**
  * GET /api/backtest/engines
- * Returns available QNA backtest engines (real, from codebase introspection).
+ * Returns available QNA backtest engines (real, from backend).
  */
 export async function GET() {
   try {
-    const script = `
-import sys, json
-sys.path.insert(0, r'${QNA_ROOT}')
-engines = []
-try:
-    from quant_nanggroe.engine.strategies.strategy_evolver import StrategyEvolver
-    engines.append("StrategyEvolver (real backtest)")
-except Exception as e:
-    pass
-try:
-    from quant_nanggroe.engine.strategy.strategies.self_finetune import SelfFineTuner
-    engines.append("SelfFineTuner (param grid-search)")
-except Exception:
-    pass
-engines.append("AdaptiveSignalPipeline (regime-based)")
-engines.append("WalkForward (5-fold)")
-print(json.dumps(engines))
-`;
-    const out = execSync(`${PYTHON} -c "${script.replace(/"/g, '\\"')}"`, {
-      cwd: QNA_ROOT,
-      encoding: "utf-8",
-      timeout: 30000,
+    const r = await fetch(`${BACKEND}/api/backtest/engines`, {
+      headers: API_KEY ? { Authorization: `ApiKey ${API_KEY}` } : {},
+      cache: "no-store",
+      signal: AbortSignal.timeout(30000),
     });
-    return NextResponse.json(JSON.parse(out.trim()));
-  } catch (err: any) {
+    const data = await r.json().catch(() => []);
+    return NextResponse.json(data, { status: r.status });
+  } catch (e) {
     return NextResponse.json(
-      { error: "Failed to load engines", detail: String(err?.message || err) },
-      { status: 500 }
+      { error: "Failed to load engines", detail: e instanceof Error ? e.message : "unknown" },
+      { status: 502 },
     );
   }
 }

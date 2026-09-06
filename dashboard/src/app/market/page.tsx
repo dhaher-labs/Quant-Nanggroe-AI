@@ -35,7 +35,8 @@ import {
 function MarketContent() {
   const { realtimePrices } = useAppStore();
   const { isConnected } = useRealtimeData();
-  const [selectedSymbol, setSelectedSymbol] = useState("BTC");
+  // ponytail: backend serves FX (MT5); crypto 503s with no exchange keys
+  const [selectedSymbol, setSelectedSymbol] = useState("EURUSD");
   const [chartType, setChartType] = useState<"area" | "candle">("area");
   const [timeframe, setTimeframe] = useState("1D");
   const [sentiment, setSentiment] = useState<MarketSentiment | null>(null);
@@ -101,13 +102,16 @@ function MarketContent() {
   }, [selectedSymbol]);
 
   const symbols = [
+    { value: "EURUSD", label: "EUR/USD" },
+    { value: "GBPUSD", label: "GBP/USD" },
+    { value: "USDJPY", label: "USD/JPY" },
+    { value: "XAUUSD", label: "Gold" },
     { value: "BTC", label: "BTC/USDT" },
     { value: "ETH", label: "ETH/USDT" },
     { value: "AAPL", label: "AAPL" },
     { value: "NVDA", label: "NVDA" },
     { value: "SPY", label: "SPY" },
     { value: "SOL", label: "SOL/USDT" },
-    { value: "EUR/USD", label: "EUR/USD" },
   ];
 
   const chartData = useMemo(() =>

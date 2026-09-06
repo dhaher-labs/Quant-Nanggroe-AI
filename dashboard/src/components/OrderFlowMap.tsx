@@ -47,14 +47,8 @@ export default function OrderFlowMap({ symbol = "BTC-USD", tick = 0.01, initialM
 
   const fetchOrderBook = useCallback(async () => {
     try {
-      // Convert symbol format: BTC-USD -> BTC/USDT for Binance
-      const apiSymbol = symbol
-        .replace("-USD", "/USDT")
-        .replace("USD", "/USD")
-        .replace("XAUUSD", "XAU/USD")
-        .replace("EURUSD", "EUR/USD")
-        .replace("GBPUSD", "GBP/USD")
-        .replace("USDJPY", "USD/JPY");
+      // ponytail: backend takes single-segment symbols; slash splits the route -> 404
+      const apiSymbol = symbol.replace(/\//g, "-");
 
       const res = await fetch(`/api/market/orderbook/${encodeURIComponent(apiSymbol)}?limit=25`);
       if (!res.ok) throw new Error(`${res.status}`);

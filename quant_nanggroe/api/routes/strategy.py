@@ -29,10 +29,12 @@ async def strategy_registry() -> dict[str, Any]:
     for name in sorted(names):
         try:
             meta = get_strategy_metadata(name)
+            # ponytail: some strategies define description as property object — coerce
+            desc = meta.get("description", "")
             strategies.append({
                 "id": name,
-                "name": meta.get("name", name),
-                "description": meta.get("description", ""),
+                "name": str(meta.get("name", name)),
+                "description": desc if isinstance(desc, str) else str(desc),
             })
         except ValueError:
             strategies.append({"id": name, "name": name, "description": ""})

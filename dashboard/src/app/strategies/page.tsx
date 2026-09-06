@@ -97,6 +97,23 @@ function StrategiesContent() {
     setLoadingPerf(prev => ({ ...prev, [id]: false }));
   };
 
+  // ponytail: perf fetch lives here (pool of 4), never in render —
+  // render-side loadPerf caused #185 loop + 180 parallel reqs + 429 storm
+  useEffect(() => {
+    if (strategies.length === 0) return;
+    let cancelled = false;
+    const ids = strategies.map((s) => s.id);
+    (async () => {
+      const POOL = 4;
+      for (let i = 0; i < ids.length; i += POOL) {
+        if (cancelled) return;
+        await Promise.allSettled(ids.slice(i, i + POOL).map((id) => loadPerf(id)));
+      }
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [strategies]);
+
   const runCompare = async () => {
     if (compareIds.length < 2) return;
     setCompareLoading(true);
@@ -182,7 +199,6 @@ function StrategiesContent() {
         const perf = perfData[id];
         if (!perf && loadingPerf[id]) return <span className="text-[10px] text-white/20">loading...</span>;
         if (!perf) {
-          loadPerf(id);
           return <span className="text-[10px] text-white/20">—</span>;
         }
         return (

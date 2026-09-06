@@ -44,11 +44,22 @@ cp .env.example .env
 
 ### 3. Run
 ```bash
+launch.bat api            # FastAPI :8000 (preferred on Windows, PYTHONPATH="" sanitized)
+launch.bat dashboard      # Next.js :3000, auto-opens browser at http://localhost:3000
+# Fallback (no launcher):
 python qna.py daemon        # Full autonomous mode (candle scheduler + agents)
 python qna.py api           # FastAPI :8000
 python qna_tray.py          # Windows tray (daemon control + dashboard)
-cd dashboard && pnpm install && pnpm dev   # Next.js dashboard :3000
 ```
+
+### 4. Dashboard (production fallback + env rule)
+```bash
+cd dashboard && npm run build && npm run start   # production server :3000 (preferred)
+# NOTE: `npm run dev` Turbopack compile can hang on slow filesystems — use build+start if dev stalls.
+```
+`dashboard/.env.local` must have EMPTY `NEXT_PUBLIC_API_URL` (same-origin auth via `src/proxy.ts`).
+Absolute backend URL (e.g. `http://localhost:8000`) causes browser 401s — client `api-client.ts:1`
+uses same-origin `""`, key injected server-side by `proxy.ts:12-21`.
 
 ---
 

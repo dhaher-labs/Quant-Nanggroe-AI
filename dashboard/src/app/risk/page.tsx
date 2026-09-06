@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { LoadingSkeleton } from "@/components/shared/loading-skeleton";
 import { ErrorBoundary } from "@/components/shared/error-boundary";
-import { apiRequest } from "@/lib/api-client";
+import { apiRequest, portfolioApi } from "@/lib/api-client";
 import { useAppStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import {
@@ -70,8 +70,10 @@ function RiskContent() {
     setLoading(true);
     setError(null);
     try {
-      const data = await apiRequest<RiskData>("/api/portfolio/risk");
-      setRiskData(data);
+      // ponytail: portfolioApi.getRisk maps snake_case at boundary;
+      // backend omits perf fields -> default 0 once here, page stays clean
+      const data = await portfolioApi.getRisk();
+      setRiskData({ sharpe: 0, sortino: 0, winRate: 0, profitFactor: 0, ...data });
     } catch {
       setError("Risk data unavailable — backend /api/portfolio/risk unreachable");
     }
@@ -245,23 +247,23 @@ function RiskContent() {
         />
         <StatusCard
           title="Sharpe Ratio"
-          value={data.sharpe.toFixed(2)}
-          variant={data.sharpe > 2 ? "success" : data.sharpe > 1 ? "info" : "warning"}
+          value={(data.sharpe ?? 0).toFixed(2)}
+          variant={(data.sharpe ?? 0) > 2 ? "success" : (data.sharpe ?? 0) > 1 ? "info" : "warning"}
         />
         <StatusCard
           title="Sortino Ratio"
-          value={data.sortino.toFixed(2)}
-          variant={data.sortino > 2 ? "success" : "info"}
+          value={(data.sortino ?? 0).toFixed(2)}
+          variant={(data.sortino ?? 0) > 2 ? "success" : "info"}
         />
         <StatusCard
           title="Win Rate"
-          value={`${data.winRate}%`}
-          variant={data.winRate > 60 ? "success" : "warning"}
+          value={`${data.winRate ?? 0}%`}
+          variant={(data.winRate ?? 0) > 60 ? "success" : "warning"}
         />
         <StatusCard
           title="Profit Factor"
-          value={data.profitFactor.toFixed(2)}
-          variant={data.profitFactor > 2 ? "success" : data.profitFactor > 1.5 ? "info" : "warning"}
+          value={(data.profitFactor ?? 0).toFixed(2)}
+          variant={(data.profitFactor ?? 0) > 2 ? "success" : (data.profitFactor ?? 0) > 1.5 ? "info" : "warning"}
         />
       </div>
 
@@ -431,11 +433,11 @@ function RiskContent() {
                   <div className="space-y-2">
                     <div className="flex justify-between">
                       <span className="text-xs text-white/40">Win Probability</span>
-                      <span className="text-xs font-mono text-white/70">{data.winRate}%</span>
+                      <span className="text-xs font-mono text-white/70">{data.winRate ?? 0}%</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-xs text-white/40">Win/Loss Ratio</span>
-                      <span className="text-xs font-mono text-white/70">{data.profitFactor.toFixed(2)}</span>
+                      <span className="text-xs font-mono text-white/70">{(data.profitFactor ?? 0).toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-xs text-white/40">Recommended Size</span>
