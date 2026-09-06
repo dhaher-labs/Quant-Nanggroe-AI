@@ -2,17 +2,17 @@ import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
 /**
- * Server-side middleware: injects API key into outgoing requests to the
+ * Server-side proxy: injects API key into outgoing requests to the
  * FastAPI backend. The key is NEVER exposed to client-side JS because
- * middleware runs on the server only (not bundled into the browser).
+ * proxy runs on the server only (not bundled into the browser).
  *
- * Environment: QNA_API_KEY (server-side only, NOT NEXT_PUBLIC).
+ * Environment: QNAI_API_KEY (server-side only, NOT NEXT_PUBLIC).
+ * The QNAI_API_KEY and QNA_ADMIN_API_KEY are the admin keys.
  */
-export function middleware(request: NextRequest) {
-  const apiKey = process.env.QNA_API_KEY;
+export function proxy(request: NextRequest) {
+  const apiKey = process.env.QNAI_API_KEY || process.env.QNA_ADMIN_API_KEY;
   const url = request.nextUrl;
 
-  // Only inject for API proxy routes or direct backend calls
   if (url.pathname.startsWith("/api/") && apiKey) {
     const requestHeaders = new Headers(request.headers);
     if (!requestHeaders.has("Authorization")) {

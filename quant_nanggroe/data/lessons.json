@@ -4008,5 +4008,176 @@
     "occurred_at": "2026-09-04T16:14:01.574572+00:00",
     "resolved": false,
     "resolution": ""
+  },
+  {
+    "id": "57fbdbc2-104",
+    "category": "trade_evaluation",
+    "severity": "info",
+    "summary": "Low confidence trade for EURUSD: confidence=0.10",
+    "detail": "Trade 7d91b21e-40d5-4fad-ba69-3bf2181806b5 on EURUSD using ensemble. eval_duration_ms=0.07",
+    "context": {
+      "trade_id": "7d91b21e-40d5-4fad-ba69-3bf2181806b5",
+      "symbol": "EURUSD",
+      "strategy": "ensemble",
+      "eval_duration_ms": 0.07,
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-04T16:28:41.911808+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "94e0772f-ff9",
+    "category": "trade_evaluation",
+    "severity": "info",
+    "summary": "Low confidence trade for GBPUSD: confidence=0.10",
+    "detail": "Trade 53b958d8-14ec-4916-8bb1-dc5f257f2e5e on GBPUSD using ensemble. eval_duration_ms=0.04",
+    "context": {
+      "trade_id": "53b958d8-14ec-4916-8bb1-dc5f257f2e5e",
+      "symbol": "GBPUSD",
+      "strategy": "ensemble",
+      "eval_duration_ms": 0.04,
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-04T16:28:52.646233+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "1b4b6fd7-7a3",
+    "category": "trade_evaluation",
+    "severity": "info",
+    "summary": "Low confidence trade for NZDUSD: confidence=0.10",
+    "detail": "Trade c53f6fe5-95d7-4f32-a261-7b786b08a750 on NZDUSD using ensemble. eval_duration_ms=0.03",
+    "context": {
+      "trade_id": "c53f6fe5-95d7-4f32-a261-7b786b08a750",
+      "symbol": "NZDUSD",
+      "strategy": "ensemble",
+      "eval_duration_ms": 0.03,
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-04T16:29:02.482113+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "d2dac688-d6f",
+    "category": "trade_evaluation",
+    "severity": "info",
+    "summary": "Low confidence trade for USDJPY: confidence=0.16",
+    "detail": "Trade 258c56c1-be5b-4186-bb7a-874dc5453caa on USDJPY using ensemble. eval_duration_ms=0.06",
+    "context": {
+      "trade_id": "258c56c1-be5b-4186-bb7a-874dc5453caa",
+      "symbol": "USDJPY",
+      "strategy": "ensemble",
+      "eval_duration_ms": 0.06,
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-04T16:44:42.927194+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "a2ce3bd0-0f3",
+    "category": "trade_evaluation",
+    "severity": "info",
+    "summary": "Low confidence trade for NZDUSD: confidence=0.10",
+    "detail": "Trade 780e5393-cc3f-44a4-83e8-24792e21c0eb on NZDUSD using ensemble. eval_duration_ms=0.05",
+    "context": {
+      "trade_id": "780e5393-cc3f-44a4-83e8-24792e21c0eb",
+      "symbol": "NZDUSD",
+      "strategy": "ensemble",
+      "eval_duration_ms": 0.05,
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-04T16:59:37.219293+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "e1036217-add",
+    "category": "trade_evaluation",
+    "severity": "info",
+    "summary": "Low confidence trade for GBPUSD: confidence=0.10",
+    "detail": "Trade ccbe2eed-4931-48a6-9ed6-1f15a1cce453 on GBPUSD using ensemble. eval_duration_ms=0.06",
+    "context": {
+      "trade_id": "ccbe2eed-4931-48a6-9ed6-1f15a1cce453",
+      "symbol": "GBPUSD",
+      "strategy": "ensemble",
+      "eval_duration_ms": 0.06,
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-04T18:58:47.037291+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "0a8f5416-3ab",
+    "category": "trade_evaluation",
+    "severity": "info",
+    "summary": "Low confidence trade for USDJPY: confidence=0.10",
+    "detail": "Trade 8b270316-6ffb-4174-a98a-350a23dad840 on USDJPY using ensemble. eval_duration_ms=0.05",
+    "context": {
+      "trade_id": "8b270316-6ffb-4174-a98a-350a23dad840",
+      "symbol": "USDJPY",
+      "strategy": "ensemble",
+      "eval_duration_ms": 0.05,
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-04T19:45:52.517936+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "6c342f7c-bcb",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for USDJPY",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-05T23:50:57.454734+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "ca3bd04a-bcf",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for EURUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-06T00:05:57.559297+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "f32f9cda-ece",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for GBPUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-06T00:05:57.592552+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "6f126301-3d4",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for USDJPY",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-06T00:05:57.599151+00:00",
+    "resolved": false,
+    "resolution": ""
   }
 ]

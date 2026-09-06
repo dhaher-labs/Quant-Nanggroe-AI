@@ -37,6 +37,15 @@ if _hermes_paths:
     clean = [p for p in os.environ.get("PYTHONPATH", "").split(";") if "hermes" not in p.lower()]
     os.environ["PYTHONPATH"] = ";".join(clean)
     sys.path = [p for p in sys.path if "hermes" not in p.lower()]
+
+# ── Windows console is cp1252: force UTF-8 stdout/stderr so emoji/log
+# output (🚀 etc.) never crashes boot with UnicodeEncodeError (v8.1.5 fix —
+# `qna.py api` died on cp1252 before serving a single request).
+for _s in (sys.stdout, sys.stderr):
+    try:
+        _s.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
 __version__ = "8.1.4"
 QNA_VERSION = __version__
 

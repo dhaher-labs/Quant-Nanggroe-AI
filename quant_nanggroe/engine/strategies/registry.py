@@ -108,10 +108,12 @@ class StrategyRegistry:
                 return None
         # Merge evolved defaults on top of caller-supplied parameters
         evolved = cls.get_evolved_params(name)
-        if evolved:
+        if evolved or parameters is not None:
             merged = dict(evolved)
-            if parameters is not None:
+            if isinstance(parameters, StrategyParameters):
                 merged.update(parameters.params)
+            elif isinstance(parameters, dict):
+                merged.update(parameters)
             parameters = StrategyParameters(params=merged)
         return strategy_class(parameters=parameters)
 
