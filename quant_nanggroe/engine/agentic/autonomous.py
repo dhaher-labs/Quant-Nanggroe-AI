@@ -1083,8 +1083,19 @@ class AutonomousPipeline:
                     s26.result = f"{signal_type} @ {confidence:.2f} (consensus={committee_vote.consensus_strength:.2f})"
                     s26.status = "passed"
                 else:
-                    # committee HOLD does not veto ensemble — ensemble's buy/sell remains unless committee has strong opposite
-                    s26.result = f"HOLD (consensus={committee_vote.consensus_strength:.2f}) — ensemble {signal_type} preserved"
+                    # ponytail: dissent-margin doctrine — contested HOLD forces flat (fail-closed)
+                    _cs = committee_vote.consensus_strength or 0.0
+                    _bv = getattr(committee_vote.bull_vote, "bias", "neutral")
+                    _rv = getattr(committee_vote.bear_vote, "bias", "neutral")
+                    _dissent = _bv != _rv and "neutral" not in (_bv, _rv)
+                    if _cs < 0.25 or _dissent or committee_vote.risk_vetoed:
+                        signal_type = "hold"
+                        confidence = 0.0
+                        result.signal = signal_type
+                        result.confidence = confidence
+                        s26.result = f"HOLD (consensus={_cs:.2f}) — contested, forced flat"
+                    else:
+                        s26.result = f"HOLD (consensus={_cs:.2f}) — ensemble {signal_type} preserved"
                     s26.status = "passed"
                 result.decision["committee"] = committee_vote.to_dict()
             except Exception as exc:

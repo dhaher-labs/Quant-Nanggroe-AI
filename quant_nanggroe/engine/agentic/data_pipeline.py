@@ -152,33 +152,76 @@ class DataPipeline:
         return items
 
     def fetch_cot(self, asset: str = "EUR") -> COTReport | None:
-        """Fetch COT data from CFTC (via free CSV)."""
+        """Fetch COT data via COTAnalyzer (engine/cot) with redirect through cot_provider."""
         try:
-            import urllib.request
-            url = "https://www.cftc.gov/dea/futures/other_lf.htm"
-            req = urllib.request.Request(url, headers={"User-Agent": "QNA/8.0"})
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                html = resp.read().decode("utf-8", errors="ignore")
-                lines = html.split("\n")
-                for line in lines:
-                    if asset in line.upper():
-                        parts = [p.strip() for p in line.split(",") if p.strip()]
-                        if len(parts) >= 8:
-                            report = COTReport(
-                                asset=asset,
-                                date=parts[0] if parts else datetime.now(timezone.utc).strftime("%Y-%m-%d"),
-                                long_institutional=int(parts[1]) if parts[1].lstrip("-").isdigit() else 0,
-                                short_institutional=int(parts[2]) if parts[2].lstrip("-").isdigit() else 0,
-                                long_speculative=int(parts[3]) if parts[3].lstrip("-").isdigit() else 0,
-                                short_speculative=int(parts[4]) if parts[4].lstrip("-").isdigit() else 0,
-                                net_long=0, net_change=0, classification="neutral")
-                            report.net_long = report.long_institutional - report.short_institutional
-                            if report.net_long > 50000:
-                                report.classification = "extreme_long"
-                            elif report.net_long < -50000:
-                                report.classification = "extreme_short"
-                            self._cache_cot(report)
-                            return report
+            # ponytail: delegate to real COTAnalyzer(years_history=3); fallback to cot_provider redirect; HTML scrape removed (comma-split fails on HTML)
+            from quant_nanggroe.engine.cot import COTAnalyzer as _RealAnalyzer
+
+            _ASSET_TO_CME: dict[str, str] = {
+                "EUR": "6E1!", "GBP": "6B1!", "JPY": "6J1!", "AUD": "6A1!",
+                "CAD": "6C1!", "CHF": "6S1!", "NZD": "6N1!", "USD": "DX1!",
+                "XAU": "GC1!", "GOLD": "GC1!", "SILVER": "SI1!", "BTC": "BTC1!",
+                "ETH": "ETH1!", "OIL": "CL1!", "CL": "CL1!",
+            }
+            cme_symbol = _ASSET_TO_CME.get(asset.upper(), asset.upper())
+            analyzer = _RealAnalyzer(years_history=3)
+            try:
+                analyzer.fetch_history()
+            except Exception:
+                pass
+            if analyzer.is_loaded:
+                res = analyzer.evaluate(cme_symbol)
+                if res.get("signal") != "NOT_FOUND" and res.get("signal") != "N/A":
+                    net = res.get("net_noncomm")
+                    net_comm = res.get("net_comm")
+                    # Derive COTReport from analyzer net positions
+                    net_long = int(net) if isinstance(net, (int, float)) and net is not None else 0
+                    sig = res.get("signal", "BALANCED")
+                    if sig in ("EXTREME_LONG_OVERBOUGHT", "RETAIL_EXTREME_LONG"):
+                        classification = "extreme_long"
+                    elif sig in ("EXTREME_SHORT_OVERSOLD", "RETAIL_EXTREME_SHORT"):
+                        classification = "extreme_short"
+                    elif sig == "COMMERCIAL_ACCUMULATION":
+                        classification = "extreme_long"
+                    elif sig == "COMMERCIAL_DISTRIBUTION":
+                        classification = "extreme_short"
+                    else:
+                        classification = "neutral"
+                    report = COTReport(
+                        asset=asset,
+                        date=str(res.get("latest_date") or datetime.now(timezone.utc).strftime("%Y-%m-%d")),
+                        long_institutional=max(0, net_long),
+                        short_institutional=max(0, -net_long),
+                        long_speculative=max(0, int(net_comm) if isinstance(net_comm, (int, float)) and net_comm is not None else 0),
+                        short_speculative=max(0, -int(net_comm) if isinstance(net_comm, (int, float)) and net_comm is not None else 0),
+                        net_long=net_long,
+                        net_change=0,
+                        classification=classification,
+                    )
+                    self._cache_cot(report)
+                    return report
+            # redirect fallback via cot_provider (legacy shim -> same real analyzer)
+            try:
+                from quant_nanggroe.engine.data.cot_provider import COTProvider
+                provider = COTProvider()
+                data = provider.get_positioning(cme_symbol)
+                if data and data.get("signal") not in (None, "NOT_FOUND", "N/A"):
+                    net = data.get("net_noncomm") or 0
+                    net_long = int(net) if isinstance(net, (int, float)) else 0
+                    sig = data.get("signal", "BALANCED")
+                    classification = "extreme_long" if "LONG" in sig or "ACCUMULATION" in sig else "extreme_short" if "SHORT" in sig or "DISTRIBUTION" in sig else "neutral"
+                    report = COTReport(
+                        asset=asset,
+                        date=str(data.get("latest_date") or datetime.now(timezone.utc).strftime("%Y-%m-%d")),
+                        long_institutional=max(0, net_long),
+                        short_institutional=max(0, -net_long),
+                        long_speculative=0, short_speculative=0,
+                        net_long=net_long, net_change=0, classification=classification,
+                    )
+                    self._cache_cot(report)
+                    return report
+            except Exception:
+                pass
         except Exception as exc:
             logger.debug("COT fetch failed for %s: %s", asset, exc)
 

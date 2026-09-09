@@ -195,7 +195,7 @@ function DataPipelineContent() {
               <div className="text-xs text-white/30">DXY</div>
             </div>
             <div className="text-center">
-              <div className="text-lg font-mono text-white">{Object.keys(weather.yields).length}</div>
+              <div className="text-lg font-mono text-white">{Object.keys(weather.yields ?? {}).length}</div>
               <div className="text-xs text-white/30">Yield Series</div>
             </div>
           </div>

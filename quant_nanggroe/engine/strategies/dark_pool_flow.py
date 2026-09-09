@@ -20,8 +20,9 @@ logger = logging.getLogger(__name__)
 class DarkPoolFlowStrategy(Strategy):
     """Dark pool flow proxy via block trade detection (large prints)."""
 
+    # ponytail: OHLCV proxy, no dark pool feed — volume spike heuristic only; upgrade to real block-trade feed if available
     name = "dark_pool_flow"
-    description = "Dark pool flow: block trade volume spike detection"
+    description = "Dark pool flow: block trade volume spike detection (OHLCV proxy, no dark pool feed)"
 
     def __init__(self, parameters: Optional[StrategyParameters] = None) -> None:
         super().__init__(parameters=parameters or StrategyParameters())
@@ -32,6 +33,8 @@ class DarkPoolFlowStrategy(Strategy):
         try:
             if not hasattr(data, "iloc") or data is None or data.empty:
                 return self._hold("No data")
+            if "close" not in data or "volume" not in data:
+                return self._hold("OHLCV proxy: missing close/volume — no dark pool feed")
             c, v = data["close"], data["volume"]
             if len(c) < self.lookback + 5:
                 return self._hold("Insufficient data")

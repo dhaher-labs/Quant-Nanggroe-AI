@@ -10,9 +10,11 @@ Autonomous quantitative hedge fund. 800+ .py files, 83 strategies, 9 agents, 10 
 
 ```
 python qna.py daemon           # autonomous trading loop (candle-close scheduler)
+python qna.py tui              # TUI terminal dashboard — Rich Live 0.5Hz, polls /health (fallback plain) — qna.py:539
+python qna_tray.py             # Windows tray — Start/Stop daemon, Open Dashboard/Architecture/Pipeline/API/Health, Launch TUI
 python qna.py api              # FastAPI on :8000
 python qna.py status           # system status
-cd dashboard && npm run dev    # Next.js 16 on :3000
+cd dashboard && npm run dev    # Next.js 16 on :3000 — /terminal Bloomberg, /architecture visual
 python -m pytest tests/test_engine/test_strategy_allocation.py tests/test_risk/test_trailing_stop_gate7.py tests/test_engine/test_analytics.py tests/test_engine/test_signal_aggregator.py tests/test_engine/test_ml.py tests/test_engine/test_candle_scheduler.py -q  # core regression battery
 ```
 

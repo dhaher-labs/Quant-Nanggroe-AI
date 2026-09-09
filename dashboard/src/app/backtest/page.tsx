@@ -231,7 +231,7 @@ function BacktestContent() {
         <TabsContent value="equity">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-3">
             <StatusCard title="Total Return" value={formatPercent(result.totalReturn)} variant="success" />
-            <StatusCard title="Sharpe Ratio" value={result.sharpe.toFixed(2)} />
+            <StatusCard title="Sharpe Ratio" value={(result.sharpe ?? 0).toFixed(2)} />
             <StatusCard title="Max Drawdown" value={`${result.maxDrawdown}%`} variant="danger" />
             <StatusCard title="Win Rate" value={`${result.winRate}%`} />
           </div>
@@ -283,7 +283,7 @@ function BacktestContent() {
             <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
               {[
                 { label: "Total Return", value: formatPercent(result.totalReturn), color: "text-emerald-400" },
-                { label: "Sharpe Ratio", value: result.sharpe.toFixed(2), color: "text-blue-400" },
+                { label: "Sharpe Ratio", value: (result.sharpe ?? 0).toFixed(2), color: "text-blue-400" },
                 { label: "Max Drawdown", value: `${result.maxDrawdown}%`, color: "text-red-400" },
                 { label: "Win Rate", value: `${result.winRate}%`, color: "text-emerald-400" },
                 { label: "Total Trades", value: result.totalTrades.toString(), color: "text-white/70" },
@@ -360,10 +360,10 @@ function BacktestContent() {
               <div className="space-y-4 mt-4">
                 <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
                   <StatusCard title="Folds" value={String(wfResult.n_folds)} />
-                  <StatusCard title="Mean IS Sharpe" value={wfResult.aggregate.mean_is_sharpe.toFixed(2)} variant="info" />
-                  <StatusCard title="Mean OOS Sharpe" value={wfResult.aggregate.mean_oos_sharpe.toFixed(2)} variant={wfResult.aggregate.mean_oos_sharpe > 0 ? "success" : "danger"} />
-                  <StatusCard title="Degradation" value={`${(wfResult.aggregate.degradation_ratio * 100).toFixed(0)}%`} variant={wfResult.aggregate.degradation_ratio < 0.3 ? "success" : "warning"} />
-                  <StatusCard title="Stability" value={`${(wfResult.stability.overall_stability * 100).toFixed(0)}%`} variant={wfResult.stability.overall_stability > 0.6 ? "success" : "warning"} />
+                  <StatusCard title="Mean IS Sharpe" value={(wfResult.aggregate.mean_is_sharpe ?? 0).toFixed(2)} variant="info" />
+                  <StatusCard title="Mean OOS Sharpe" value={(wfResult.aggregate.mean_oos_sharpe ?? 0).toFixed(2)} variant={(wfResult.aggregate.mean_oos_sharpe ?? 0) > 0 ? "success" : "danger"} />
+                  <StatusCard title="Degradation" value={`${((wfResult.aggregate.degradation_ratio ?? 0) * 100).toFixed(0)}%`} variant={(wfResult.aggregate.degradation_ratio ?? 0) < 0.3 ? "success" : "warning"} />
+                  <StatusCard title="Stability" value={`${((wfResult.stability.overall_stability ?? 0) * 100).toFixed(0)}%`} variant={(wfResult.stability.overall_stability ?? 0) > 0.6 ? "success" : "warning"} />
                 </div>
 
                 <div className="overflow-x-auto">
@@ -381,10 +381,10 @@ function BacktestContent() {
                       {wfResult.folds.map((fold) => (
                         <tr key={fold.fold} className="border-b border-white/5">
                           <td className="p-2 text-white/70">#{fold.fold}</td>
-                          <td className="p-2 text-right font-mono text-emerald-400">{fold.is_sharpe.toFixed(2)}</td>
-                          <td className="p-2 text-right font-mono text-blue-400">{fold.oos_sharpe.toFixed(2)}</td>
-                          <td className="p-2 text-right font-mono text-emerald-400">{(fold.is_return * 100).toFixed(1)}%</td>
-                          <td className="p-2 text-right font-mono text-blue-400">{(fold.oos_return * 100).toFixed(1)}%</td>
+                          <td className="p-2 text-right font-mono text-emerald-400">{(fold.is_sharpe ?? 0).toFixed(2)}</td>
+                          <td className="p-2 text-right font-mono text-blue-400">{(fold.oos_sharpe ?? 0).toFixed(2)}</td>
+                          <td className="p-2 text-right font-mono text-emerald-400">{((fold.is_return ?? 0) * 100).toFixed(1)}%</td>
+                          <td className="p-2 text-right font-mono text-blue-400">{((fold.oos_return ?? 0) * 100).toFixed(1)}%</td>
                         </tr>
                       ))}
                     </tbody>

@@ -832,6 +832,18 @@ def run_once(target_symbol=None) -> dict:
                             "pnl_pct": 0.0, "hold_hours": 0, "spread": 0.0,
                             "entry_reason": "pipeline", "sl_type": "atr",
                         })
+                        # orphan fix: feed Bayesian tracker so _bayesian_weight evolves
+                        try:
+                            _pnl = round(float(_d.profit) + float(_d.commission or 0) + float(getattr(_d, "swap", 0) or 0), 2)
+                            _signal_tracker.record_outcome("aggregate", _d.symbol, _pnl)
+                            # fan-out to per-provider weights (same pnl) — ponytail: coarse, refines when per-provider P&L available
+                            for _prov in ALL_PROVIDERS:
+                                try:
+                                    _signal_tracker.record_outcome(getattr(_prov, "__name__", str(_prov)), _d.symbol, _pnl)
+                                except Exception:
+                                    pass
+                        except Exception as _tr_e:
+                            log.debug("SignalTracker record_outcome skipped: %s", _tr_e)
                     log.info("Evolution: recorded %d closed trades", min(len(_deals or []), 5))
                 except Exception as _evo_e:
                     log.debug("Evolution: trade recording skipped: %s", _evo_e)

@@ -51,6 +51,8 @@ function MarketContent() {
   const [dragSL, setDragSL] = useState<number | null>(null);
   const [dragTP, setDragTP] = useState<number | null>(null);
   const [modifyMsg, setModifyMsg] = useState<string | null>(null);
+  // ponytail: overlay Y coords computed post-mount (effect), never read seriesRef during render
+  const [overlay, setOverlay] = useState<{ entryY: number | null; slY: number | null; tpY: number | null }>({ entryY: null, slY: null, tpY: null });
 
   useEffect(() => {
     marketApi.getSentiment()
@@ -114,11 +116,12 @@ function MarketContent() {
     { value: "SOL", label: "SOL/USDT" },
   ];
 
+  // ponytail: no fake volume — use real or omit
   const chartData = useMemo(() =>
-    candles.slice(0, 30).map((c, idx) => ({
+    candles.slice(0, 30).map((c) => ({
       date: c.time.slice(5),
       open: c.open, high: c.high, low: c.low, close: c.close,
-      volume: Math.round(400 + idx * 7.3),
+      volume: (c as any).volume ?? null,
     })), [candles]);
 
   // Live price ticker from WebSocket
@@ -136,10 +139,11 @@ function MarketContent() {
     setLivePrice(lastClose ?? null);
   }, [wsPrice, candles]);
 
-  // Lightweight chart
+  // Lightweight chart — ponytail: ISO->YYYY-MM-DD for v5 Time, K-bug removed from YAxis
   useEffect(() => {
     if (chartType !== "candle" || !chartContainerRef.current) return;
     let chart: ReturnType<typeof import("lightweight-charts").createChart> | null = null;
+    let ro: ResizeObserver | null = null;
     import("lightweight-charts").then(({ createChart, CandlestickSeries }) => {
       if (!chartContainerRef.current) return;
       chart = createChart(chartContainerRef.current, {
@@ -156,10 +160,18 @@ function MarketContent() {
         wickUpColor: "#10b981", wickDownColor: "#ef4444",
       });
       seriesRef.current = series as unknown as ReturnType<ReturnType<typeof import("lightweight-charts").createChart>["addSeries"]>;
-      series.setData(candles.map((c) => ({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close })));
+      const toTime = (t: string) => (t.includes("T") ? t.split("T")[0] : t);
+      const lwData = candles
+        .map((c) => ({ time: toTime(c.time) as unknown as string, open: c.open, high: c.high, low: c.low, close: c.close }))
+        .sort((a, b) => String(a.time).localeCompare(String(b.time)));
+      try { series.setData(lwData as unknown as never); } catch { /* empty -> skip */ }
       chart.timeScale().fitContent();
+      ro = new ResizeObserver(() => {
+        if (chartContainerRef.current && chart) chart.applyOptions({ width: chartContainerRef.current.clientWidth });
+      });
+      ro.observe(chartContainerRef.current);
     });
-    return () => { chart?.remove(); chartRef.current = null; seriesRef.current = null; };
+    return () => { try { ro?.disconnect(); } catch {} chart?.remove(); chartRef.current = null; seriesRef.current = null; };
   }, [chartType, candles]);
 
   const handleDragEnd = async (kind: "sl" | "tp", price: number) => {
@@ -175,6 +187,69 @@ function MarketContent() {
       setModifyMsg(`✗ ${e instanceof Error ? e.message : "modify failed"}`);
     }
     setTimeout(() => setModifyMsg(null), 3000);
+  };
+
+  // Post-mount only: read series coords here, never during render. Re-run on
+  // position/drag/candle changes; chart pan/zoom resyncs via visible-range subscription.
+  useEffect(() => {
+    const series = seriesRef.current as unknown as {
+      priceToCoordinate?: (v: number) => number | null;
+      coordinateToPrice?: (v: number) => number | null;
+    } | null;
+    const toY = (p: number | null | undefined) => {
+      if (p == null || !series?.priceToCoordinate) return null;
+      try { const y = series.priceToCoordinate(p); return typeof y === "number" ? y : null; } catch { return null; }
+    };
+    const sync = () => {
+      if (chartType !== "candle" || !seriesRef.current || !activePos) {
+        setOverlay({ entryY: null, slY: null, tpY: null });
+        return;
+      }
+      setOverlay({
+        entryY: toY(activePos.entry_price),
+        slY: toY(dragSL ?? activePos.stop_loss ?? null),
+        tpY: toY(dragTP ?? activePos.take_profit ?? null),
+      });
+    };
+    sync();
+    const chart = chartRef.current;
+    const ts = chart?.timeScale?.();
+    const handler = () => sync();
+    try { (ts as { subscribeVisibleLogicalRangeChange?: (h: () => void) => void })?.subscribeVisibleLogicalRangeChange?.(handler); } catch { /* noop */ }
+    return () => {
+      try { (ts as { unsubscribeVisibleLogicalRangeChange?: (h: () => void) => void })?.unsubscribeVisibleLogicalRangeChange?.(handler); } catch { /* noop */ }
+    };
+  }, [chartType, candles, activePos, dragSL, dragTP]);
+
+  const startDrag = (e: React.MouseEvent, kind: "sl" | "tp") => {
+    e.preventDefault();
+    const series = seriesRef.current as unknown as {
+      priceToCoordinate?: (v: number) => number | null;
+      coordinateToPrice?: (v: number) => number | null;
+    } | null;
+    if (!series || !activePos) return;
+    const startY = e.clientY;
+    const startPrice = kind === "sl" ? (dragSL ?? activePos.stop_loss ?? 0) : (dragTP ?? activePos.take_profit ?? 0);
+    let startCoord: number | null = null;
+    try { startCoord = series.priceToCoordinate?.(startPrice) ?? null; } catch { startCoord = null; }
+    if (startCoord == null) return;
+    const base = startCoord;
+    const onMove = (ev: MouseEvent) => {
+      try {
+        const pr = series.coordinateToPrice?.(base + (ev.clientY - startY));
+        if (typeof pr === "number") { if (kind === "sl") setDragSL(pr); else setDragTP(pr); }
+      } catch { /* noop */ }
+    };
+    const onUp = (ev: MouseEvent) => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+      try {
+        const pr = series.coordinateToPrice?.(base + (ev.clientY - startY));
+        if (typeof pr === "number") handleDragEnd(kind, pr);
+      } catch { /* noop */ }
+    };
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
   };
 
   const fearGreed = sentiment?.fear_greed ?? null;
@@ -295,7 +370,7 @@ function MarketContent() {
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
                     <XAxis dataKey="date" axisLine={false} tickLine={false} tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 10 }} />
-                    <YAxis yAxisId="price" axisLine={false} tickLine={false} tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 10 }} domain={["auto", "auto"]} tickFormatter={(v) => `$${(v / 1000).toFixed(1)}K`} />
+                    <YAxis yAxisId="price" axisLine={false} tickLine={false} tick={{ fill: "rgba(255,255,255,0.3)", fontSize: 10 }} domain={["auto", "auto"]} tickFormatter={(v: number) => `$${v >= 10 ? v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : v.toFixed(4)}`} />
                     <YAxis yAxisId="vol" axisLine={false} tickLine={false} tick={false} orientation="right" domain={[0, "auto"]} />
                     <RechartsTooltip contentStyle={{ backgroundColor: "rgba(10,10,26,0.95)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "8px", fontSize: "12px" }} />
                     <Bar yAxisId="vol" dataKey="volume" fill="rgba(59,130,246,0.15)" radius={[2, 2, 0, 0]} />
@@ -305,62 +380,27 @@ function MarketContent() {
                   </ComposedChart>
                 </ResponsiveContainer>
               )}
-              {chartType === "candle" && activePos && seriesRef.current && (() => {
-                const series: unknown = seriesRef.current as unknown;
-                const toY = (p: number | null | undefined) => {
-                  if (p == null || !series) return null;
-                  try { const y = (series as { priceToCoordinate?: (v: number) => number | null }).priceToCoordinate?.(p) ?? null; return typeof y === "number" ? y : null; } catch { return null; }
-                };
-                const toPrice = (y: number) => {
-                  try { const pr = (series as { coordinateToPrice?: (v: number) => number | null }).coordinateToPrice?.(y) ?? null; return typeof pr === "number" ? pr : null; } catch { return null; }
-                };
-                const startDrag = (e: React.MouseEvent, kind: "sl" | "tp") => {
-                  e.preventDefault();
-                  const startY = e.clientY;
-                  const startPrice = kind === "sl" ? (dragSL ?? activePos.stop_loss ?? 0) : (dragTP ?? activePos.take_profit ?? 0);
-                  const startCoord = toY(startPrice);
-                  if (startCoord == null) return;
-                  const onMove = (ev: MouseEvent) => {
-                    const newY = startCoord + (ev.clientY - startY);
-                    const pr = toPrice(newY);
-                    if (pr != null) { if (kind === "sl") setDragSL(pr); else setDragTP(pr); }
-                  };
-                  const onUp = (ev: MouseEvent) => {
-                    window.removeEventListener("mousemove", onMove);
-                    window.removeEventListener("mouseup", onUp);
-                    const newY = startCoord + (ev.clientY - startY);
-                    const pr = toPrice(newY);
-                    if (pr != null) handleDragEnd(kind, pr);
-                  };
-                  window.addEventListener("mousemove", onMove);
-                  window.addEventListener("mouseup", onUp);
-                };
-                const entryY = toY(activePos.entry_price);
-                const slVal = dragSL ?? activePos.stop_loss;
-                const tpVal = dragTP ?? activePos.take_profit;
-                const slY = toY(slVal ?? null);
-                const tpY = toY(tpVal ?? null);
-                return (
-                  <>
-                    {entryY != null && (
-                      <div className="absolute left-0 right-0 h-px bg-blue-400/60 pointer-events-none" style={{ top: entryY }}>
-                        <span className="absolute -top-3 right-1 text-[9px] font-mono bg-blue-500 text-white px-1.5 py-0.5 rounded">ENTRY {activePos.entry_price.toFixed(2)}</span>
-                      </div>
-                    )}
-                    {slY != null && slVal != null && (
-                      <div className="absolute left-0 right-0 h-px bg-red-500 cursor-ns-resize group" style={{ top: slY }}
-                        onMouseDown={(e) => startDrag(e, "sl")}>
-                        <div className="absolute inset-0 -top-2 -bottom-2" />
-                        <span className="absolute -top-3 right-1 text-[9px] font-mono bg-red-500 text-white px-1.5 py-0.5 rounded flex items-center gap-1">SL {slVal.toFixed(2)} <span className="hidden group-hover:inline">↕ drag</span></span>
-                      </div>
-                    )}
-                    {tpY != null && tpVal != null && (
-                      <div className="absolute left-0 right-0 h-px bg-emerald-500 cursor-ns-resize group" style={{ top: tpY }}
-                        onMouseDown={(e) => startDrag(e, "tp")}>
-                        <div className="absolute inset-0 -top-2 -bottom-2" />
-                        <span className="absolute -top-3 right-1 text-[9px] font-mono bg-emerald-500 text-white px-1.5 py-0.5 rounded flex items-center gap-1">TP {tpVal.toFixed(2)} <span className="hidden group-hover:inline">↕ drag</span></span>
-                      </div>
-                    )}
+              {chartType === "candle" && activePos && (
+                <>
+                  {overlay.entryY != null && (
+                    <div className="absolute left-0 right-0 h-px bg-blue-400/60 pointer-events-none" style={{ top: overlay.entryY }}>
+                      <span className="absolute -top-3 right-1 text-[9px] font-mono bg-blue-500 text-white px-1.5 py-0.5 rounded">ENTRY {activePos.entry_price.toFixed(2)}</span>
+                    </div>
+                  )}
+                  {overlay.slY != null && (dragSL ?? activePos.stop_loss) != null && (
+                    <div className="absolute left-0 right-0 h-px bg-red-500 cursor-ns-resize group" style={{ top: overlay.slY }}
+                      onMouseDown={(e) => startDrag(e, "sl")}>
+                      <div className="absolute inset-0 -top-2 -bottom-2" />
+                      <span className="absolute -top-3 right-1 text-[9px] font-mono bg-red-500 text-white px-1.5 py-0.5 rounded flex items-center gap-1">SL {(dragSL ?? activePos.stop_loss ?? 0).toFixed(2)} <span className="hidden group-hover:inline">↕ drag</span></span>
+                    </div>
+                  )}
+                  {overlay.tpY != null && (dragTP ?? activePos.take_profit) != null && (
+                    <div className="absolute left-0 right-0 h-px bg-emerald-500 cursor-ns-resize group" style={{ top: overlay.tpY }}
+                      onMouseDown={(e) => startDrag(e, "tp")}>
+                      <div className="absolute inset-0 -top-2 -bottom-2" />
+                      <span className="absolute -top-3 right-1 text-[9px] font-mono bg-emerald-500 text-white px-1.5 py-0.5 rounded flex items-center gap-1">TP {(dragTP ?? activePos.take_profit ?? 0).toFixed(2)} <span className="hidden group-hover:inline">↕ drag</span></span>
+                    </div>
+                  )}
                     {modifyMsg && (
                       <div className="absolute top-2 left-2 text-[11px] font-mono bg-black/70 border border-white/10 rounded px-2 py-1 text-white/80">{modifyMsg}</div>
                     )}
@@ -368,8 +408,7 @@ function MarketContent() {
                       <div className="absolute bottom-1 left-1 text-[9px] font-mono text-white/30 bg-black/50 px-1.5 py-0.5 rounded">#{activePos.ticket} {activePos.symbol} {activePos.side.toUpperCase()} — drag SL/TP to modify</div>
                     )}
                   </>
-                );
-              })()}
+                )}
             </div>
           </ChartCard>
         </TabsContent>

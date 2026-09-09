@@ -707,15 +707,27 @@ class RiskEnforcer:
                 if self._drawdown is not None:
                     dd_info = self._drawdown.get_status()
                     dd = float(dd_info.get("current_drawdown", 0.0) or 0.0)
-                result = self._kill_switch.check_auto_activate(
+                self._kill_switch.check_auto_activate(
                     daily_pnl_pct=daily_pnl_pct,
                     weekly_pnl_pct=weekly_pnl_pct,
                     max_drawdown_pct=dd,
                 )
-                return result is not None
+                # ENFORCED: already-active switch also blocks (check_auto_activate returns None when already ACTIVE)
+                return not self._kill_switch.can_trade()
             except Exception:
                 pass
         return False
+
+    def assert_can_trade(self) -> None:
+        """Fail-closed enforcement: raise if kill switch blocks trading."""
+        if self.is_kill_switch_triggered():
+            raise RuntimeError(f"KILL_SWITCH_ACTIVE: {self._kill_switch.status() if self._kill_switch else 'active'}")
+
+    def check_trade_allowed(self) -> dict:
+        """Return VETOED dict when blocked, APPROVED otherwise — for caller veto chains."""
+        if self.is_kill_switch_triggered():
+            return {"verdict": "VETOED", "reason": "KILL_SWITCH_ACTIVE", "kill_switch": self._kill_switch.status() if self._kill_switch else {}}
+        return {"verdict": "APPROVED"}
     
     def update_drawdown(self, equity: float):
         if self._drawdown:
@@ -830,12 +842,12 @@ class RiskEnforcer:
     # ── Signal filtering ────────────────────────────────────────────────────
 
     def filter_signals(self, signals: List[Signal]) -> List[Signal]:
-        """Remove signals that violate risk rules."""
+        """Remove signals that violate risk rules — ENFORCED BLOCK."""
         if self.is_kill_switch_triggered():
-            log.warning("KILL SWITCH ACTIVE: all signals blocked")
+            log.critical("KILL SWITCH ACTIVE: all signals BLOCKED (VETOED)")
             return []
         if self.is_drawdown_breached():
-            log.warning("DRAWDOWN BREACHED: buy signals blocked")
+            log.critical("DRAWDOWN BREACHED: buy signals BLOCKED (VETOED)")
             return [s for s in signals if s.side != "buy"]
         return signals
 

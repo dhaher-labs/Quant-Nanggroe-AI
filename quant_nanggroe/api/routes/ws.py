@@ -465,6 +465,14 @@ async def websocket_stream(websocket: WebSocket) -> None:
             action = data.get("action", "")
             channels = data.get("channels", [])
             symbols = data.get("symbols", [])
+            # ponytail: cap unbounded sub input; str would explode into chars
+            _allowed = {"price", "regime", "risk", "portfolio", "candles"}
+            if not isinstance(channels, list):
+                channels = []
+            channels = [c for c in channels if c in _allowed][:10]
+            if not isinstance(symbols, list):
+                symbols = []
+            symbols = [s for s in symbols if isinstance(s, str)][:50]
 
             sub = manager.subscriptions.get(cid, {"channels": set(), "symbols": set()})
 

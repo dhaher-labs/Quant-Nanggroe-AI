@@ -300,13 +300,16 @@ def create_app() -> FastAPI:
     # Starlette executes middleware in reverse add order:
     #   add(Auth) → add(RateLimit) ⇒ execution: RateLimit → Auth → route
     # We need Auth first, so add RateLimit FIRST, then Auth.
-    app.add_middleware(RateLimitMiddleware, requests_per_minute=60)
+    # ponytail: 60/min tripped on normal dashboard bursts (14 pages ~50 reqs);
+    # 180 keeps abuse protection on localhost single-user without false 429s.
+    app.add_middleware(RateLimitMiddleware, requests_per_minute=180)
 
+    # ponytail: /api/otto was excluded = open proxy. Now authed like the rest.
     app.add_middleware(
         AuthMiddleware,
         auth=jwt_auth,
         api_key_auth=api_key_auth,
-        exclude_paths={"/api/otto"},
+        exclude_paths=set(),
     )
 
     # ── Include Routers ─────────────────────────────────────────────

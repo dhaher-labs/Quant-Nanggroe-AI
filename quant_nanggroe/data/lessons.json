@@ -4387,5 +4387,502 @@
     "occurred_at": "2026-09-06T10:44:16.896525+00:00",
     "resolved": false,
     "resolution": ""
+  },
+  {
+    "id": "1329ab66-e65",
+    "category": "trade_evaluation",
+    "severity": "info",
+    "summary": "Low confidence trade for AUDUSD: confidence=0.14",
+    "detail": "Trade d122daab-e750-4292-a23f-52c58d50728c on AUDUSD using ensemble. eval_duration_ms=0.04",
+    "context": {
+      "trade_id": "d122daab-e750-4292-a23f-52c58d50728c",
+      "symbol": "AUDUSD",
+      "strategy": "ensemble",
+      "eval_duration_ms": 0.04,
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-06T22:00:57.159380+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "a16da8a5-70d",
+    "category": "trade_evaluation",
+    "severity": "info",
+    "summary": "Low confidence trade for AUDUSD: confidence=0.10",
+    "detail": "Trade 981fca38-1979-4fb3-b9ca-021beb2c29b3 on AUDUSD using ensemble. eval_duration_ms=0.1",
+    "context": {
+      "trade_id": "981fca38-1979-4fb3-b9ca-021beb2c29b3",
+      "symbol": "AUDUSD",
+      "strategy": "ensemble",
+      "eval_duration_ms": 0.1,
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-07T06:26:59.853458+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "3cb878f1-a6b",
+    "category": "trade_evaluation",
+    "severity": "info",
+    "summary": "Low confidence trade for USDJPY: confidence=0.14",
+    "detail": "Trade bc893998-dcb3-4d0f-8f33-c9401a05a290 on USDJPY using ensemble. eval_duration_ms=0.02",
+    "context": {
+      "trade_id": "bc893998-dcb3-4d0f-8f33-c9401a05a290",
+      "symbol": "USDJPY",
+      "strategy": "ensemble",
+      "eval_duration_ms": 0.02,
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-07T08:33:04.541435+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "ccef696a-101",
+    "category": "trade_evaluation",
+    "severity": "info",
+    "summary": "Low confidence trade for AUDUSD: confidence=0.10",
+    "detail": "Trade 3bac3191-d35c-43e5-8848-46b86ea7f089 on AUDUSD using ensemble. eval_duration_ms=0.03",
+    "context": {
+      "trade_id": "3bac3191-d35c-43e5-8848-46b86ea7f089",
+      "symbol": "AUDUSD",
+      "strategy": "ensemble",
+      "eval_duration_ms": 0.03,
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-07T19:06:02.350104+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "798cfb7b-05d",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for EURUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-07T20:08:32.790751+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "fc9402b2-346",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for GBPUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-07T20:08:32.797151+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "2b6ee85e-620",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for USDJPY",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-07T20:08:32.800706+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "e422a975-bb8",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for EURUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-07T21:55:19.681549+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "6be56adc-8fd",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for GBPUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-07T21:55:19.693177+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "08c00b1a-ddd",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for USDJPY",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-07T21:55:19.700343+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "90dcfb4e-24d",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for EURUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-07T22:10:20.522503+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "9cd8673b-57d",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for GBPUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-07T22:10:20.528360+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "ae4003e5-d66",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for USDJPY",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-07T22:10:20.532567+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "2db1aaaa-fdd",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for EURUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-07T22:25:21.071951+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "5c11c183-8b2",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for GBPUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-07T22:25:21.074972+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "f265d433-062",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for USDJPY",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-07T22:25:21.077645+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "67ac219e-588",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for EURUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-08T23:15:39.207751+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "c505aa6f-91e",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for GBPUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-08T23:15:39.216438+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "4eac663b-f9b",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for USDJPY",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-08T23:15:39.222891+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "e706ff18-e29",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for EURUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-09T06:17:42.089452+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "98f40dc7-aff",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for GBPUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-09T06:17:42.101891+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "231045bd-5a7",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for USDJPY",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-09T06:17:42.108353+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "49e482c4-8aa",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for EURUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-09T10:46:51.699761+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "7ec8032d-b37",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for GBPUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-09T10:46:51.759902+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "aad094b9-f9c",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for USDJPY",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-09T10:46:51.769019+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "677106c3-c23",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for EURUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-09T11:17:35.634627+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "3e772e1f-8ba",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for GBPUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-09T11:17:35.701708+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "043b038f-e5c",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for USDJPY",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-09T11:17:35.746144+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "86351027-823",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for EURUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-09T17:01:13.572500+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "f3b762f5-f5f",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for GBPUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-09T17:01:13.602202+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "628d2a1f-ee7",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for USDJPY",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-09T17:01:13.629984+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "84a6b7c0-72b",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for EURUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-09T17:16:14.293496+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "525bad98-1c6",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for GBPUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-09T17:16:14.306522+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "63eb13ef-7ab",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for USDJPY",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-09T17:16:14.316718+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "d172b38e-c2d",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for EURUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-09T19:04:53.768397+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "55e54ea9-f5f",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for GBPUSD",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-09T19:04:53.801511+00:00",
+    "resolved": false,
+    "resolution": ""
+  },
+  {
+    "id": "7f3a0952-e66",
+    "category": "data_fetch",
+    "severity": "error",
+    "summary": "Data fetch failed for USDJPY",
+    "detail": "No data returned",
+    "context": {
+      "_sla_tracked": true
+    },
+    "occurred_at": "2026-09-09T19:04:53.859704+00:00",
+    "resolved": false,
+    "resolution": ""
   }
 ]

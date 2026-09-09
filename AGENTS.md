@@ -13,10 +13,11 @@
 ```bash
 uv sync
 python qna.py daemon        # CandleScheduler M15/H1/H4/D1, 1s tick — the live loop
-python qna_tray.py          # Windows tray (qna_tray.bat) — start/stop daemon, open dashboard
+python qna_tray.py          # Windows tray (qna_tray.bat) — start/stop daemon, open dashboard, Launch TUI / Architecture / Pipeline
+python qna.py tui           # TUI live terminal (Rich, polls /health 2s, fallback plain — q/Ctrl+C quit) — qna.py:539
 python qna.py api           # FastAPI :8000 (needs QNAI_JWT_SECRET)
 python qna.py status        # health check
-cd dashboard && npm run dev # Next.js 16.2.9 + React 19 :3000
+cd dashboard && npm run dev # Next.js 16.2.9 + React 19 :3000 — /terminal Bloomberg, /architecture visual
 cd dashboard && npm run build && npm run test  # vitest
 ruff check .                # line-length 120, select E,F,I
 mypy quant_nanggroe/ --ignore-missing-imports  # strict=true in pyproject
@@ -35,7 +36,7 @@ CI order (` .github/workflows/ci.yml`): `ruff check .` → `mypy` → `gitleaks`
 ## Repo Boundaries — What Lives Where
 - `qna.py` — **only** supported entry point (962 lines). All other entry points archived.
 - `quant_nanggroe/` — core package (800+ .py, 228 tests). Key subdirs: `engine/{agentic,execution,risk,backtest,analytics,smc,strategy_allocation}` + `api/` + `connectors/` (MT5). `engine/strategies/` has 83 `@StrategyRegistry.register` strategies.
-- `dashboard/` — Next.js 16.2.9 standalone app (`src/app/` 36 pages, 10 api routes). Own `package.json`/`vitest`/`eslint`.
+- `dashboard/` — Next.js 16.2.9 standalone app (`src/app/` 36 pages including `/terminal` Bloomberg + `/architecture` visual, 10 api routes). Own `package.json`/`vitest`/`eslint`.
 - `tests/` + `quant_nanggroe/tests` — pytest `asyncio_mode=auto`, `testpaths = ["tests","quant_nanggroe/tests"]`.
 - `data/` , `paper_state/` , `logs/` — runtime, gitignored. `archive/` — read-only orphan artifacts (never delete silently).
 - `CANONICAL.md` — auto-generated SSOT; `README.md` is the human quick-start.
@@ -66,6 +67,9 @@ CI order (` .github/workflows/ci.yml`): `ruff check .` → `mypy` → `gitleaks`
 | `engine/committee/vote_chamber.py` | Weighted consensus + RiskAgent VETO |
 | `engine/strategy_evaluator.py` | Rolling Sharpe/win rate, auto-disable |
 | `engine/data_pipeline.py` | Finnhub news, CFTC COT, sentiment cache |
+| `qna.py:539 run_tui()` | TUI terminal dashboard — Rich Live 0.5Hz, polls /health, fallback plain |
+| `qna_tray.py:101` | Tray completeness — Start/Stop daemon, Open Dashboard/Architecture/Pipeline/API/Health, Launch TUI (`qna.py tui`) |
+| `api/routes/orderbook.py:90` | Orderbook L2 — Binance → CCXT → MT5 `market_book_get` fallback (FX), fail-closed 503 |
 
 ## Skills Inventory (v8.0.22 — Hermes→Opencode Bridge 2026-09-02)
 

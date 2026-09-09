@@ -423,11 +423,20 @@ async def get_exchanges(http_request: Request) -> dict:
 @router.post("/slice-order")
 async def slice_order(request: dict, http_request: Request) -> dict:
     """Slice a large order into smaller chunks for TWAP/VWAP execution."""
+    _n = request.get("num_slices", 5)
+    try:
+        if isinstance(_n, bool):
+            raise ValueError
+        _n = int(_n)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=422, detail="num_slices must be an integer 1..100")
+    if _n < 1 or _n > 100:
+        raise HTTPException(status_code=422, detail="num_slices must be an integer 1..100")
     try:
         symbol = request.get("symbol", "")
         side = request.get("side", "buy")
         quantity = request.get("quantity", 0.0)
-        num_slices = request.get("num_slices", 5)
+        num_slices = _n
         duration_minutes = request.get("duration_minutes", 60)
 
         if not symbol or quantity <= 0:
@@ -542,8 +551,11 @@ async def purified_status() -> dict:
 async def purified_cycle(request: dict) -> dict:
     from quant_nanggroe.engine_production_bridge_purified import Signal
     eng = _get_purified()
+    raw = request.get("signals", [])
+    if not isinstance(raw, list) or any(not isinstance(s, dict) for s in raw):
+        raise HTTPException(status_code=422, detail="signals must be a list of dicts")
     signals = []
-    for s in request.get("signals", []):
+    for s in raw:
         signals.append(Signal(
             symbol=s.get("symbol", "EURUSD"),
             side=s.get("side", "buy"),

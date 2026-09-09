@@ -464,3 +464,8 @@ Most Important Files:
 3. quant_nanggroe/engine/risk/manager.py (9-gate, PnL STALE fix 342, weekly 72h cap)
 4. quant_nanggroe/engine/candle_scheduler.py (1s tick, 32 checks, MT5 IPC)
 5. quant_nanggroe/engine/execution/manager.py (6 guards, broker-truth 1-pos, KillSwitch)
+
+---
+
+> **SSOT:** `CANONICAL.md` v8.1.4 — BAL $1,445, weekly 0 WIB, probe 0/32, CPCV 207, launch.bat 1, manager.py WIB
+> **Completeness:** Bloomberg `/terminal` `src/app/terminal/page.tsx:1` + TUI `qna.py:539` + Visual `/architecture` `src/app/architecture/page.tsx:1` — `api/routes/orderbook.py:90` MT5 fallback, `qna_tray.py:101` Tray

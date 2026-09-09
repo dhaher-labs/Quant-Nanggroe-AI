@@ -223,9 +223,12 @@ async def register_account(payload: Dict[str, Any], request: Request):
     """Daftarkan akun MT5. Body: {name, login, password, server, role?}.
 
     Exness/Valutrades = akun MT5 dengan server berbeda. Contoh:
-      {"name": "exness_1", "login": "1234567", "password": "...",
+       {"name": "exness_1", "login": "1234567", "password": "...",
        "server": "Exness-MT5Real", "role": "primary"}
     """
+    from quant_nanggroe.security.auth import UserRole
+    if hasattr(request.state, "user_role") and request.state.user_role not in (UserRole.ADMIN, UserRole.TRADER):
+        raise HTTPException(status_code=403, detail="Trader+ role required to register accounts")
     em = _get_em(request)
     name = payload.get("name")
     if not name:

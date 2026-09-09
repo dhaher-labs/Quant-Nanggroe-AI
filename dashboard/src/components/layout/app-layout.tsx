@@ -1,5 +1,6 @@
 "use client";
 
+import "../bloomberg/terminal.css";
 import { Sidebar } from "./sidebar";
 import { Header } from "./header";
 import { ErrorBoundary } from "@/components/shared/error-boundary";
@@ -7,7 +8,7 @@ import { AssistantWidget } from "@/components/assistant/assistant-widget";
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-screen bg-[#050510] text-white overflow-hidden">
+    <div className="min-h-screen bg-black text-white overflow-hidden bbg">
       {/* Ambient background orbs */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div className="orb orb-1" />

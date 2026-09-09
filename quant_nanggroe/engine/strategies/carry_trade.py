@@ -20,8 +20,9 @@ logger = logging.getLogger(__name__)
 class CarryTradeStrategy(Strategy):
     """Carry trade via short-term vs long-term momentum."""
 
+    # ponytail: OHLCV proxy, no rates/carry feed — momentum heuristic only; upgrade to real rate-differential feed if available
     name = "carry_trade"
-    description = "Carry trade proxy via momentum comparison"
+    description = "Carry trade proxy via momentum comparison (OHLCV proxy, no rates feed)"
 
     def __init__(self, parameters: Optional[StrategyParameters] = None) -> None:
         super().__init__(parameters=parameters or StrategyParameters())
@@ -32,6 +33,8 @@ class CarryTradeStrategy(Strategy):
         try:
             if not hasattr(data, "iloc") or data is None or data.empty:
                 return self._hold("No data")
+            if "close" not in data:
+                return self._hold("OHLCV proxy: missing close — no rates feed")
             close = data["close"]
             if len(close) < self.lookback + 5:
                 return self._hold("Insufficient data")

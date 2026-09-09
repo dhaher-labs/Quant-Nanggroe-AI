@@ -165,11 +165,11 @@ function BrokersContent() {
               <div className="grid grid-cols-2 gap-2 text-sm bbg-cell">
                 <Stat label="Login" value={info.login} />
                 <Stat label="Server" value={info.server} />
-                <Stat label="Balance" value={info.balance.toFixed(2)} />
-                <Stat label="Equity" value={info.equity.toFixed(2)} />
-                <Stat label="Margin" value={info.margin.toFixed(2)} />
-                <Stat label="Free Margin" value={info.margin_free.toFixed(2)} />
-                <Stat label="Margin Level" value={info.margin_level.toFixed(1) + "%"} />
+                <Stat label="Balance" value={(info.balance ?? 0).toFixed(2)} />
+                <Stat label="Equity" value={(info.equity ?? 0).toFixed(2)} />
+                <Stat label="Margin" value={(info.margin ?? 0).toFixed(2)} />
+                <Stat label="Free Margin" value={(info.margin_free ?? 0).toFixed(2)} />
+                <Stat label="Margin Level" value={(info.margin_level ?? 0).toFixed(1) + "%"} />
                 <Stat label="Leverage" value={"1:" + info.leverage} />
               </div>
             ) : <div className="text-white/35 text-sm">No data (terminal offline?)</div>}
@@ -186,8 +186,8 @@ function BrokersContent() {
                       <td className="font-mono tabular-nums">{p.quantity}</td>
                       <td className="font-mono tabular-nums">{p.entry_price}</td>
                       <td className="font-mono tabular-nums">{p.current_price}</td>
-                      <td className={`font-mono tabular-nums ${p.unrealized_pnl >= 0 ? "text-emerald-400" : "text-red-400"}`}>
-                        {p.unrealized_pnl.toFixed(2)}
+                      <td className={`font-mono tabular-nums ${(p.unrealized_pnl ?? 0) >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                        {(p.unrealized_pnl ?? 0).toFixed(2)}
                       </td>
                     </tr>
                   ))}

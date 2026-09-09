@@ -25,10 +25,12 @@ router = APIRouter()
 async def get_market_sentiment() -> dict[str, Any]:
     """Get overall market sentiment from Fear & Greed + macro weather."""
     try:
-        import requests
-        fg_resp = requests.get("https://api.alternative.me/fng/?limit=1", timeout=5)
-        fg_data = fg_resp.json()
-        fgi = int(fg_data["data"][0]["value"])
+        import httpx
+        async with httpx.AsyncClient(timeout=5) as client:
+            fg_resp = await client.get("https://api.alternative.me/fng/?limit=1")
+            fg_resp.raise_for_status()
+            fg_data = fg_resp.json()
+            fgi = int(fg_data["data"][0]["value"])
     except Exception:
         fgi = None
 
@@ -68,14 +70,31 @@ async def get_price(symbol: str, http_request: Request) -> PriceResponse:
     try:
         em = _get_exchange_manager(http_request)
         ticker = await em.get_ticker(symbol)
-        return PriceResponse(
-            symbol=symbol,
-            price=ticker.last_price,
-            timestamp=ticker.timestamp,
-        )
+        if ticker.last_price is not None:
+            return PriceResponse(
+                symbol=symbol,
+                price=ticker.last_price,
+                timestamp=ticker.timestamp,
+            )
+        logger.warning("get_price_empty symbol=%s via ExchangeManager", symbol)
     except Exception as exc:
         logger.warning("get_price_failed symbol=%s error=%s", symbol, exc)
-        return PriceResponse(symbol=symbol, price=None)
+    # ponytail: MT5 terminal fallback (same suffix probe as candles)
+    try:
+        from quant_nanggroe.exchange.base import ExchangeConfig
+        from quant_nanggroe.exchange.mt5_broker import MT5Broker
+
+        broker = MT5Broker(ExchangeConfig(exchange_id="mt5"))
+        await broker.connect()
+        try:
+            t = await broker.get_ticker(symbol)
+        finally:
+            await broker.disconnect()
+        if t.last_price is not None:
+            return PriceResponse(symbol=symbol, price=t.last_price, timestamp=t.timestamp)
+    except Exception as exc:
+        logger.warning("get_price_mt5_failed symbol=%s error=%s", symbol, exc)
+    return PriceResponse(symbol=symbol, price=None)
 
 
 @router.post("/ohlcv", response_model=OHLCVResponse)

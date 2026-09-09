@@ -353,13 +353,13 @@ class SECEdgarProvider(DataProvider):
     # --- DataProvider interface stubs (not applicable to EDGAR) ---
 
     async def get_ohlcv(self, symbol: str) -> List:
-        return []
+        raise NotImplementedError("SECEdgar has no OHLCV — failover")
 
     async def get_ticker(self, symbol: str) -> None:
-        return None
+        raise NotImplementedError("SECEdgar has no ticker — failover")
 
     async def get_orderbook(self, symbol: str) -> None:
-        return None
+        raise NotImplementedError("SECEdgar has no orderbook — failover")
 
     async def close(self) -> None:
         """Close the underlying HTTP client."""

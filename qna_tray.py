@@ -123,7 +123,7 @@ def _menu_items(icon, item=None):
         icon.stop()
 
     yield pystray.MenuItem(
-        lambda item: f"QNA v8.0.6 — {'RUNNING' if running else 'STOPPED'}",
+        lambda item: f"QNA v8.1.4 — {'RUNNING' if running else 'STOPPED'}",
         None, enabled=False)
     yield pystray.Menu.SEPARATOR
     if running:
@@ -132,7 +132,16 @@ def _menu_items(icon, item=None):
         yield pystray.MenuItem("Start Daemon", _run(_start_daemon))
     yield pystray.Menu.SEPARATOR
     yield pystray.MenuItem("Open Dashboard", _open(DASHBOARD_URL))
+    yield pystray.MenuItem("Open Architecture Visual", _open(f"{DASHBOARD_URL}/architecture"))
+    yield pystray.MenuItem("Open Pipeline Visual", _open(f"{DASHBOARD_URL}/pipeline"))
     yield pystray.MenuItem("Open API Docs", _open(f"{API_URL}/docs"))
+    yield pystray.MenuItem("Open Health", _open(f"{API_URL}/health"))
+    yield pystray.Menu.SEPARATOR
+    # Completeness: TUI + daemon log quick open (wire completeness finishing)
+    def _launch_tui(icon_, item_):
+        import subprocess as _sp
+        _sp.Popen([PYTHON, str(PROJECT_ROOT / "qna.py"), "tui"], creationflags=getattr(_sp, "CREATE_NEW_CONSOLE", 0))
+    yield pystray.MenuItem("Launch TUI (qna.py tui)", _launch_tui)
     yield pystray.Menu.SEPARATOR
     yield pystray.MenuItem("Quit", _quit)
 

@@ -102,6 +102,8 @@ dashboard/src/
 | **Memory** | `/memory` | Memory search/filter, store memory, type-colored cards |
 | **Factors** | `/factors` | Alpha factor zoo explorer, IC/returns, factor pipeline builder, correlation heatmap |
 | **Settings** | `/settings` | API keys, broker credentials (MT4/MT5/cTrader), exchange configs, LLM keys, risk limits, agent models, system toggles |
+| **Terminal** | `/terminal` | Bloomberg Terminal clone — amber-on-black 12-col grid, live prices/positions/risk 9-gate, orderbook L2 with MT5 fallback (`src/app/terminal/page.tsx:1`) |
+| **Architecture** | `/architecture` | Visual 15-stage pipeline + deployment 4-surface — daemon→CandleScheduler→MT5→journal→evolve (`src/app/architecture/page.tsx:1`) |
 | **OrderFlow** | `/orderflow` | Bookmap-style visualization — heatmap, trade bubbles, DOM ladder, CVD, VWAP (shared with SahamEngineAI) |
 | **TradeBobby** | Sidebar panels | Macro Pulse, COT Positioning, Crypto Pulse, Setup Tracker, Agent Brief (daemon API connected) |
 
@@ -166,6 +168,15 @@ Requires the Quant Nanggroe Python backend running on port 8000:
 ```bash
 python qna.py api
 ```
+
+### TUI & Tray (completeness)
+
+- `python qna.py tui` — Rich Live terminal dashboard, polls `/health` every 2s, fallback plain loop if `rich` missing — `qna.py:539`
+- `python qna_tray.py` — Windows tray, Start/Stop daemon, Open Dashboard/Architecture/Pipeline/API/Health, Launch TUI — `qna_tray.py:101`, icon green/red 3s refresh
+
+### Orderbook L2 — MT5 Fallback
+
+- `GET /api/market/orderbook/{symbol}?limit=10` — Binance→CCXT→MT5 `market_book_get` (FX), fail-closed 503 when all sources fail — `api/routes/orderbook.py:90`. No fake depth.
 
 ### Running Daemons (for TradeBobby panels)
 

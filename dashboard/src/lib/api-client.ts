@@ -237,8 +237,12 @@ export const backtestApi = {
     apiRequest<WalkForwardResult>("/api/backtest/walk-forward", { method: "POST", body: config }),
   batchWalkForward: (config?: { symbol?: string; period?: string }) =>
     apiRequest<BatchWalkForwardResult>("/api/backtest/walk-forward/batch", { method: "POST", body: config || {} }),
-  walkForwardStatus: () =>
-    apiRequest<WalkForwardStatus>("/api/backtest/walk-forward/status"),
+  // ponytail: backend returns {results:[]} not {strategies:[]}; normalize
+  walkForwardStatus: async (): Promise<WalkForwardStatus> => {
+    const r = await apiRequest<WalkForwardStatus & { results?: WalkForwardStatus["strategies"] }>("/api/backtest/walk-forward/status");
+    if (!Array.isArray(r.strategies)) r.strategies = Array.isArray(r.results) ? r.results : [];
+    return r;
+  },
   // Auto-Tune endpoint
   tune: (config: TuneRequest) =>
     apiRequest<TuneResult>("/api/backtest/tune", { method: "POST", body: config }),
@@ -289,8 +293,11 @@ export const marketApi = {
     apiRequest<MarketSentiment>("/api/market/sentiment"),
   getCandles: (symbol: string) =>
     apiRequest<CandleStick[]>(`/api/market/candles/${apiSymbol(symbol)}`),
-  getSignals: () =>
-    apiRequest<TradingSignal[]>("/api/market/signals"),
+  // ponytail: backend wraps in {signals:[...], status}
+  getSignals: async (): Promise<TradingSignal[]> => {
+    const r = await apiRequest<TradingSignal[] | { signals?: TradingSignal[] }>("/api/market/signals");
+    return Array.isArray(r) ? r : (r.signals ?? []);
+  },
   getOrderBook: (symbol: string, limit: number = 20) =>
     apiRequest<OrderBookResponse>(`/api/market/orderbook/${apiSymbol(symbol)}?limit=${limit}`),
 };
@@ -820,8 +827,20 @@ export const committeeApi = {
 };
 
 export const evaluatorApi = {
-  getRegistry: () =>
-    apiRequest<StrategyRegistryEntry[]>("/api/strategy/registry"),
+  // ponytail: backend wraps in {strategies:[...], count} with sparse fields; normalize
+  getRegistry: async (): Promise<StrategyRegistryEntry[]> => {
+    const r = await apiRequest<StrategyRegistryEntry[] | { strategies?: Array<Partial<StrategyRegistryEntry>> }>("/api/strategy/registry");
+    const list = Array.isArray(r) ? r : (r.strategies ?? []);
+    return list.map((s, i) => ({
+      id: typeof s.id === "string" ? s.id : `strategy-${i}`,
+      name: typeof s.name === "string" ? s.name : "Unknown",
+      description: typeof s.description === "string" ? s.description : "",
+      category: typeof s.category === "string" ? s.category : "unclassified",
+      enabled: typeof s.enabled === "boolean" ? s.enabled : true,
+      asset_classes: Array.isArray(s.asset_classes) ? s.asset_classes as string[] : [],
+      timeframes: Array.isArray(s.timeframes) ? s.timeframes as string[] : [],
+    }) as StrategyRegistryEntry);
+  },
   getStrategy: (name: string) =>
     apiRequest<StrategyRegistryEntry>(`/api/strategy/registry/${name}`),
   getEvolutionStatus: () =>
@@ -833,8 +852,14 @@ export const evaluatorApi = {
 export const causalApi = {
   getStatus: () =>
     apiRequest<CausalStatus>("/api/causal/status"),
-  getCotData: () =>
-    apiRequest<CotData>("/api/causal/cot"),
+  // ponytail: backend returns flat COT signal, not {instruments:[]}
+  getCotData: async (): Promise<CotData> => {
+    const r = await apiRequest<CotData & AnyRec>("/api/causal/cot");
+    return {
+      updated_at: typeof r.updated_at === "string" ? r.updated_at : null,
+      instruments: Array.isArray(r.instruments) ? r.instruments : [],
+    };
+  },
   getMsi: () =>
     apiRequest<MsiData>("/api/causal/msi"),
   // ponytail: backend returns {pairs:{key:{pair_name,diverged,zscore}}}; map to array at boundary
@@ -864,12 +889,53 @@ export const causalApi = {
       factors: Array.isArray(r.factors) ? r.factors as string[] : [],
     };
   },
-  getBiases: () =>
-    apiRequest<BiasData[]>("/api/causal/biases"),
-  getMacroWeather: () =>
-    apiRequest<MacroWeather>("/api/causal/weather"),
-  getPipeline: () =>
-    apiRequest<CausalPipelineStage[]>("/api/causal/pipeline"),
+  // ponytail: backend returns {asset_biases:{SYM:val}}; map to rows
+  getBiases: async (): Promise<BiasData[]> => {
+    const r = await apiRequest<unknown>("/api/causal/biases");
+    if (Array.isArray(r)) return r as BiasData[];
+    const m = (r as AnyRec)?.asset_biases;
+    if (m && typeof m === "object") {
+      return Object.entries(m).map(([name, v]) => {
+        const n = num(v);
+        return {
+          name,
+          direction: n > 0.15 ? "bullish" : n < -0.15 ? "bearish" : "neutral",
+          strength: Math.abs(n),
+          source: "causal",
+        } as BiasData;
+      });
+    }
+    return [];
+  },
+  // ponytail: backend returns {classification,dxy_change_pct,...}; map
+  getMacroWeather: async (): Promise<MacroWeather> => {
+    const r = await apiRequest<MacroWeather & AnyRec>("/api/causal/weather");
+    if (typeof r.regime === "string") return r as MacroWeather;
+    return {
+      regime: typeof r.classification === "string" ? String(r.classification).replace(/_/g, " ") : "Unknown",
+      risk_on: typeof r.risk_on === "boolean" ? r.risk_on : false,
+      vix: typeof r.vix === "number" ? r.vix : null,
+      dxy: num(r.dxy ?? r.dxy_change_pct) || null,
+      yields: r.yields && typeof r.yields === "object" ? r.yields as Record<string, number> : {},
+    };
+  },
+  // ponytail: backend returns phase object; map known phases to stage rows
+  getPipeline: async (): Promise<CausalPipelineStage[]> => {
+    const r = await apiRequest<CausalPipelineStage[] & AnyRec>("/api/causal/pipeline");
+    if (Array.isArray(r)) return r;
+    if (r && typeof r === "object") {
+      return Object.keys(r)
+        .filter((k) => k.startsWith("phase"))
+        .map((k) => ({
+          id: k,
+          name: k.replace(/_/g, " "),
+          status: "idle" as const,
+          last_run: null,
+          data_points: 0,
+        }));
+    }
+    return [];
+  },
 };
 
 // ── Committee Types ────────────────────────────────────────────────
@@ -911,6 +977,7 @@ export interface DebateResult {
 }
 
 export interface StrategyRegistryEntry {
+  id: string;
   name: string;
   description: string;
   category: string;

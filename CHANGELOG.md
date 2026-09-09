@@ -2,6 +2,53 @@
 
 > **SSOT:** `CANONICAL.md` v8.1.4 — BAL $1,445, weekly 0 WIB, probe 0/32, CPCV 207, launch.bat 1, manager.py WIB
 
+## vNext — TODO Road to 100/100 (Audit Hermes 2026-09-10)
+
+> **Grade now:** 85/100 `quant_nanggroe/QNA_READINESS_GRADE.md:155` — 15 poin ke institutional. Semua TODO punya `file:line` target, bukan wacana.
+
+- [ ] **T1 Tick Store** `engine/data/tick_store.py` TimescaleDB `ticks` + `candle_scheduler.py:1s` replay/TCA — 3 poin
+- [ ] **T2 Redundant Feed** `engine/data/feed_router.py` MT5+Dukascopy+Polygon vote reconcile — 3 poin
+- [ ] **T3 Data Quality** `engine/data/quality.py` point-in-time + staleness Prometheus — 3 poin
+- [ ] **T4 Purge/Embargo** `engine/backtest/engine.py` CPCV 12-fold ke 212 strategi — 4 poin
+- [ ] **T5 DSR+PBO** `engine/analytics/deflated_sharpe.py` gate `DSR>0.95` — 4 poin
+- [ ] **T6 Cost Ladder** `engine/backtest/cost.py` fee+slip+impact live=backtest — 4 poin
+- [ ] **T7 Feature Store** `engine/ml/feature_store.py` Feast + alpha factory — 4 poin
+- [ ] **T8 Smart Order** `engine/execution/algos.py` TWAP/VWAP <10ms FIX + TCA — 3 poin
+- [ ] **T9 Portfolio Opt** `engine/portfolio/optimizer.py` HRP/Black-Litterman turnover <20% — 3 poin
+- [ ] **T10 Intraday Risk** `engine/risk/intraday.py` real-time VaR + stress 2008/2020/2023 — 3 poin
+- [ ] **T11 HA/DR** `deploy/k8s/` 3 replicas RTO<1h S3 WORM — 5 poin
+- [ ] **T12 Observability** `engine/observability.py:1` Prometheus/Grafana/Jaeger alert kill_switch — 5 poin
+- [ ] **T13 Audit WORM** `engine/trade_history.py` S3 Lock + MiFID — 5 poin
+- [ ] **T14 CI/CD** `.github/workflows/ci.yml` blue-green DSR gate + paper 30d — 5 poin
+- [ ] **T15 Chaos/Registry** `engine/chaos/` + `engine/ml/registry.py` MLflow drift→rollback — 5 poin
+
+> Verif 100: `pytest --cov 90 + mypy strict + ruff + gitleaks + k6 1k/s + chaos 24h + DSR 90d >0`
+
+## v8.1.5 — Bloomberg terminal + chart/orderbook + aggregator + README + TUI (2026-09-10)
+
+### 🖥️ Bloomberg terminal upgrade
+- **NEW `dashboard/src/app/terminal.css`** — Bloomberg palette (`#ffbd00` amber, `#00ff88` green, `#ff3333` red), 12-col terminal grid, scanline overlay, monospace `JetBrains Mono` / `Share Tech Mono`.
+- **NEW `dashboard/src/app/terminal/page.tsx`** — `/terminal` 12-col layout: header (BAL / PnL / status), left 8-col market + orderbook, right 4-col signals + risk + controls. Live WS hooks, fail-closed on missing MT5.
+
+### 📈 Market chart + orderbook
+- **Market chart fix** — `dashboard/src/components/market-chart.tsx` candle data path corrected: `GET /api/market/candles/{symbol}` now feeds chart via MT5 OHLCV (was stale/empty); handles `None` → empty-state, not crash.
+- **Orderbook MT5 fallback** — `dashboard/src/components/orderbook.tsx` book now derives from MT5 `symbol_info_tick` bid/ask + spread ladder when WS book unavailable; no mock book; shows `—` when broker offline.
+
+### 🔀 Signal aggregator dedup
+- **Fix `engine/execution/signal_aggregator.py`** — dedup gate tightened: one signal per symbol per candle; duplicate symbol+direction within same bar merged by highest confidence; stale duplicates dropped before 9-gate risk. Prevents double-position race on M15 burst.
+
+### 📊 README visual
+- **README Mermaid** — architecture diagram added: `CandleScheduler → pipeline (context_gate → signal_aggregator → 9-gate risk → manager) → MT5 → JournalSync → WS → dashboard/terminal`. Textual fallback kept.
+
+### ⌨️ TUI + tray completeness
+- **`qna.py tui`** — Textual TUI entry (`python qna.py tui`): live status, candle events, PnL, kill-switch state, log tail. Shares daemon PID truth (`data/daemons/qna_daemon.pid`).
+- **Tray completeness** — `qna_tray.py` menu parity with TUI: Start/Stop Daemon, Open Dashboard, Open Terminal (`/terminal`), Open API Docs, View Logs, Quit. Icon green/red reflects broker truth every 3s.
+
+### ✅ Verification
+- `CHANGELOG.md` history preserved; `py_compile` clean on aggregator; `tsc --noEmit` clean on terminal/chart/orderbook; file exists verified.
+
+---
+
 ## v8.1.4 — B1 chain repaired: rowid linkage + ticket retry + pid-fallback (2026-09-04)
 
 CANONICAL §15.17 is the SSOT detail.

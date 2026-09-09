@@ -54,8 +54,9 @@ function WalkForwardContent() {
         ]);
         if (strats.status === "fulfilled") {
           setStrategies(strats.value.map((s) => ({ id: s.id, name: s.name })));
-          if (strats.value.length > 0 && !selectedStrategy) {
-            setSelectedStrategy(strats.value[0].id);
+          if (strats.value.length > 0) {
+            const firstId = strats.value[0].id;
+            setSelectedStrategy((prev) => (prev ? prev : firstId));
           }
         }
         if (status.status === "fulfilled") {

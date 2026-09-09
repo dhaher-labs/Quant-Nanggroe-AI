@@ -1,7 +1,8 @@
 "use client";
 export const dynamic = "force-dynamic";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import nextDynamic from "next/dynamic";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,31 @@ import {
 
 // ponytail: FX first — backend serves MT5 FX, crypto 503s with no exchange keys
 const WATCHLIST_DEFAULT = ["EURUSD", "GBPUSD", "USDJPY", "XAUUSD", "AAPL"];
+
+// ponytail: isolated symbol state + MT5/Binance guard + OrderFlow wiring
+const OrderFlowMap = nextDynamic(() => import("@/components/OrderFlowMap"), { ssr: false } as never);
+
+function isFxSymbol(s: string): boolean {
+  const base = s.replace(".vxc", "").replace("/", "").replace("-", "");
+  return /^(EURUSD|GBPUSD|USDJPY|XAUUSD|XAGUSD|AAPL|AUDUSD|USDCAD|USDCHF|NZDUSD|EURGBP)$/.test(base) || /^[A-Z]{6}$/.test(base);
+}
+function isCryptoSymbol(s: string): boolean {
+  return s.includes("-") || s.includes("/") || /^(BTC|ETH|SOL|BNB)/.test(s);
+}
+function getSymbolTick(s: string): number {
+  if (s.includes("JPY")) return 0.001;
+  if (isCryptoSymbol(s)) return 0.01;
+  return 0.00001;
+}
+function useTradingSymbol(initial: string) {
+  const [symbol, setSymbol] = useState(initial);
+  const normalized = useMemo(() => symbol.trim().toUpperCase(), [symbol]);
+  const isFx = useMemo(() => isFxSymbol(normalized), [normalized]);
+  const isCrypto = useMemo(() => isCryptoSymbol(normalized), [normalized]);
+  const tick = useMemo(() => getSymbolTick(normalized), [normalized]);
+  const set = useCallback((v: string) => setSymbol(v.toUpperCase()), []);
+  return { symbol: normalized, raw: symbol, setSymbol: set, isFx, isCrypto, tick };
+}
 const KEYBOARD_SHORTCUTS = [
   { key: "Ctrl+Enter", action: "Submit order" },
   { key: "F1", action: "Toggle Buy/Sell" },
@@ -75,7 +101,7 @@ function TradingDashboardContent() {
   const { realtimePrices, refreshAll } = useAppStore();
 
   const [activeAccount, setActiveAccount] = useState("");
-  const [orderSymbol, setOrderSymbol] = useState("EURUSD");
+  const { symbol: orderSymbol, setSymbol: setOrderSymbol, isFx, isCrypto, tick: symbolTick } = useTradingSymbol("EURUSD");
   const [orderSide, setOrderSide] = useState<"buy" | "sell">("buy");
   const [orderType, setOrderType] = useState("market");
   const [orderQty, setOrderQty] = useState("0.01");
@@ -207,6 +233,12 @@ function TradingDashboardContent() {
   const tpNum = parseFloat(orderTP) || 0;
   const estimatedCost = computeEstimatedCost(orderSide, qtyNum, priceNum);
   const riskPercent = computeRiskPercent(priceNum, slNum, qtyNum, activeAcct?.balance || 1, orderSide);
+  // MT5/Binance split guard: FX->MT5 only, crypto->Binance only
+  const orderFlowGuard = useMemo(() => {
+    if (isCrypto && activeAcct?.type === "mt5") return "Crypto symbol on MT5 — route to Binance or use FX";
+    if (isFx && activeAcct?.type === "crypto") return "FX symbol on crypto — route to MT5";
+    return null;
+  }, [isCrypto, isFx, activeAcct?.type]);
 
   const addToWatchlist = () => {
     if (!newWatchSymbol || watchlist.includes(newWatchSymbol)) return;
@@ -224,6 +256,7 @@ function TradingDashboardContent() {
 
   const submitOrder = async () => {
     if (!activeAcct) return;
+    if (orderFlowGuard) { setOrderMsg(`✗ ${orderFlowGuard}`); setTimeout(() => setOrderMsg(""), 4000); return; }
     setOrderMsg("Placing order...");
     try {
       const body: Record<string, unknown> = {
@@ -574,6 +607,9 @@ function TradingDashboardContent() {
                   </div>
                 </div>
 
+                {orderFlowGuard && (
+                  <div className="p-2 rounded bg-amber-500/10 border border-amber-500/20 text-[11px] text-amber-400">{orderFlowGuard}</div>
+                )}
                 {/* Submit + Preview */}
                 <div className="flex gap-2">
                   <Button
@@ -775,12 +811,22 @@ function TradingDashboardContent() {
           </Dialog>
 
           {/* Market Data Tabs */}
-          <Tabs defaultValue="orderbook">
+          <Tabs defaultValue="orderflow">
             <TabsList>
+              <TabsTrigger value="orderflow"><Activity className="w-3.5 h-3.5 mr-1.5" />OrderFlow</TabsTrigger>
               <TabsTrigger value="orderbook"><BookOpen className="w-3.5 h-3.5 mr-1.5" />Order Book</TabsTrigger>
               <TabsTrigger value="trades"><ListOrdered className="w-3.5 h-3.5 mr-1.5" />Time & Sales</TabsTrigger>
               <TabsTrigger value="prices"><BarChart3 className="w-3.5 h-3.5 mr-1.5" />Prices</TabsTrigger>
             </TabsList>
+            <TabsContent value="orderflow">
+              <Card>
+                <CardContent className="p-0 overflow-hidden">
+                  <div className="h-[360px]">
+                    <OrderFlowMap symbol={orderSymbol} tick={symbolTick} initialMid={priceNum || 0} />
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>
 
             {/* Order Book / DOM */}
             <TabsContent value="orderbook">

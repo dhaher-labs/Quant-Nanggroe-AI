@@ -20,8 +20,9 @@ logger = logging.getLogger(__name__)
 class DXYMomentumStrategy(Strategy):
     """DXY momentum — trades based on dollar index correlation."""
 
+    # ponytail: OHLCV proxy, no DXY feed — uses symbol's own momentum as DXY proxy; upgrade to real DXY (DX-Y.NYB) feed if available
     name = "dxy_momentum"
-    description = "DXY momentum: US dollar index correlation signal"
+    description = "DXY momentum: US dollar index correlation signal (OHLCV proxy, no DXY feed)"
 
     def __init__(self, parameters: Optional[StrategyParameters] = None) -> None:
         super().__init__(parameters=parameters or StrategyParameters())
@@ -31,6 +32,8 @@ class DXYMomentumStrategy(Strategy):
         try:
             if not hasattr(data, "iloc") or data is None or data.empty:
                 return self._hold("No data")
+            if "close" not in data:
+                return self._hold("OHLCV proxy: missing close — no DXY feed")
             c = data["close"]
             if len(c) < self.lookback + 5:
                 return self._hold("Insufficient data")

@@ -26,6 +26,7 @@ from quant_nanggroe.engine.execution.guards.max_position import MaxPositionGuard
 from quant_nanggroe.engine.execution.guards.whitelist import WhitelistGuard
 from quant_nanggroe.engine.execution.order import OrderManager
 from quant_nanggroe.engine.risk.kill_switch import KillSwitch
+from quant_nanggroe.engine.risk.limits import RiskLimits
 from quant_nanggroe.engine.risk.veto_guard import GovernanceVetoGuard
 
 if TYPE_CHECKING:
@@ -84,6 +85,8 @@ class ExecutionManager:
         self._governance_veto = GovernanceVetoGuard()
         # ponytail: default ACTIVE switch — bare ExecutionManager() is enforced, not silently open
         self._kill_switch: Optional[KillSwitch] = KillSwitch()
+        # ponytail: default ACTIVE weekly loss veto — bare ExecutionManager() blocked when weekly limit hit
+        self._risk_limits: Optional[RiskLimits] = RiskLimits()
         self._risk_manager: Optional["RiskManager"] = None
         self._audit_log: List[Dict[str, Any]] = []
         self._audit_log_path: Optional[str] = None
@@ -145,6 +148,13 @@ class ExecutionManager:
             kill_switch: KillSwitch instance to query for warnings.
         """
         self._kill_switch = kill_switch
+
+    def set_risk_limits(self, risk_limits: Optional[RiskLimits]) -> None:
+        """Attach/clear RiskLimits weekly veto. None disables weekly check."""
+        self._risk_limits = risk_limits
+
+    def get_risk_limits(self) -> Optional[RiskLimits]:
+        return self._risk_limits
 
     # ── Public API for external consumers (builder, live_engine) ──
 
@@ -273,10 +283,32 @@ class ExecutionManager:
             for p in (open_positions or []):
                 if _base_name(getattr(p, "symbol", "")) != order_base:
                     continue
-                pos_side = str(getattr(p, "side", "") or "").lower()
+                pos_side_raw = (
+                    getattr(p, "side", "") or getattr(p, "direction", "") or ""
+                )
+                # Unwrap enums (e.g. OrderSide.BUY → "buy"); MT5 type: 0=buy, 1=sell.
+                pos_side_raw = getattr(pos_side_raw, "value", pos_side_raw)
+                pos_side = str(pos_side_raw or "").lower()
+                if pos_side not in ("buy", "sell"):
+                    ptype = getattr(p, "type", None)
+                    ptype = getattr(ptype, "value", ptype)
+                    if ptype == 0 or str(ptype or "").lower() == "buy":
+                        pos_side = "buy"
+                    elif ptype == 1 or str(ptype or "").lower() == "sell":
+                        pos_side = "sell"
+                    else:
+                        pos_side = ""
                 if not pos_side:
-                    qty = float(getattr(p, "quantity", 0.0) or 0.0)
-                    pos_side = "buy" if qty > 0 else ("sell" if qty < 0 else "")
+                    # Quantity-sign guess REMOVED: MT5 volume is always >=0, so
+                    # every short misread as buy (sell pyramids on shorts passed).
+                    # Only unambiguous negative quantity counts as short;
+                    # anything else unknown → BLOCK below (fail-closed).
+                    try:
+                        qty = float(getattr(p, "quantity", 0.0) or 0.0)
+                    except (TypeError, ValueError):
+                        qty = 0.0
+                    if qty < 0:
+                        pos_side = "sell"
                 if reduce_only:
                     continue  # explicit exit intent — never blocked by this gate
                 if pos_side == "":
@@ -396,6 +428,35 @@ class ExecutionManager:
                 })
                 return None
 
+        # 4.5 Weekly veto — persistent limits.py, fail-closed VETOED before submit
+        if self._risk_limits is not None:
+            try:
+                if not self._risk_limits.can_trade():
+                    logger.critical(
+                        "Order %s BLOCKED by RiskLimits weekly veto: weekly_pnl=%.4f limit=%.4f",
+                        order.id, self._risk_limits.weekly_pnl, self._risk_limits.max_weekly_loss_pct,
+                    )
+                    self._record_audit({
+                        "action": "WEEKLY_VETOED",
+                        "order_id": order.id,
+                        "symbol": order.symbol,
+                        "weekly_pnl": self._risk_limits.weekly_pnl,
+                        "limit": self._risk_limits.max_weekly_loss_pct,
+                    })
+                    return None
+            except Exception as exc:
+                logger.critical(
+                    "Order %s BLOCKED: weekly veto check failed (%s) — fail-closed",
+                    order.id, exc,
+                )
+                self._record_audit({
+                    "action": "WEEKLY_VETO_CHECK_FAILED",
+                    "order_id": order.id,
+                    "symbol": order.symbol,
+                    "error": str(exc),
+                })
+                return None
+
         # 5. Submit order
         try:
             updated_order = await broker.submit_order(order)
@@ -477,7 +538,10 @@ class ExecutionManager:
             return False
 
         # Try to cancel via the broker that handled the order
-        broker_name = self._route_order(order)
+        try:
+            broker_name = self._route_order(order)
+        except RuntimeError:
+            broker_name = None  # no live broker — fall through to try-all → False
         broker = self._brokers.get(broker_name)
         if broker:
             try:
@@ -502,10 +566,10 @@ class ExecutionManager:
             return raw
         # GuardCheckResult (cooldown guard) — has .allowed / .reason attributes
         if hasattr(raw, "allowed") and not isinstance(raw, dict):
-            return GuardResult(bool(getattr(raw, "allowed", True)), name, getattr(raw, "reason", ""))
+            return GuardResult(bool(getattr(raw, "allowed", False)), name, getattr(raw, "reason", ""))
         if isinstance(raw, dict):
             return GuardResult(
-                bool(raw.get("allowed", True)),
+                bool(raw.get("allowed", False)),
                 name,
                 raw.get("reason", ""),
             )
@@ -577,11 +641,18 @@ class ExecutionManager:
             b = self._brokers.get(name)
             return b is not None and b.is_connected
 
+        # REAL-ONLY: never route live orders to the paper sim unless explicitly
+        # opted-in (QNA_ALLOW_PAPER=1). Fail-closed: raise instead of routing.
+        paper_allowed = os.environ.get("QNA_ALLOW_PAPER") == "1"
+
         # Try primary broker first if healthy
         if self._primary_broker and self._primary_broker in self._brokers:
-            if _broker_healthy(self._primary_broker):
+            if self._primary_broker == "paper" and not paper_allowed:
+                logger.warning("Primary broker is paper but QNA_ALLOW_PAPER != 1 — skipping")
+            elif _broker_healthy(self._primary_broker):
                 return self._primary_broker
-            logger.warning("Primary broker %s unhealthy, falling back", self._primary_broker)
+            else:
+                logger.warning("Primary broker %s unhealthy, falling back", self._primary_broker)
 
         # Symbol-aware fallback: try brokers that likely support the symbol
         if order.symbol in crypto_symbols:
@@ -592,15 +663,24 @@ class ExecutionManager:
             preferred_order = ["paper"]
 
         for name in preferred_order:
+            if name == "paper" and not paper_allowed:
+                continue
             if name in self._brokers and _broker_healthy(name):
                 return name
 
         # Last resort: any healthy broker
         for name, broker in self._brokers.items():
+            if name == "paper" and not paper_allowed:
+                continue
             if broker.is_connected:
                 return name
 
-        return next(iter(self._brokers), "paper")
+        if paper_allowed:
+            return next(iter(self._brokers), "paper")
+        raise RuntimeError(
+            f"No live broker available for order {order.id} ({order.symbol}) "
+            "— paper routing disabled (REAL-ONLY mode)"
+        )
 
     def get_audit_log(self) -> List[Dict[str, Any]]:
         """Get the execution audit log."""

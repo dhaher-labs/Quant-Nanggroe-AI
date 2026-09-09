@@ -239,4 +239,5 @@ Output:
 
 ---
 
-> **SSOT:** `CANONICAL.md` v8.1.4 — BAL $1,445, weekly 0 WIB, probe 0/32, CPCV 207, vector 6 modul live, risk per-symbol
+> **SSOT:** `CANONICAL.md` v8.1.4 — BAL $1,445, weekly 0 WIB, probe 0/32, CPCV 207, launch.bat 1, manager.py WIB
+> **Completeness:** Bloomberg `/terminal` `src/app/terminal/page.tsx:1` + TUI `qna.py:539` + Visual `/architecture` `src/app/architecture/page.tsx:1` — `api/routes/orderbook.py:90` MT5 fallback, `qna_tray.py:101` Tray

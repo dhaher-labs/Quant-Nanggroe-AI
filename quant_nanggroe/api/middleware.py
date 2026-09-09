@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 import time
@@ -65,8 +66,9 @@ class AuthMiddleware(BaseHTTPMiddleware):
         if path in self._exclude_paths or path.startswith(("/docs", "/redoc", "/openapi.json")):
             return await call_next(request)
 
-        # Bypass auth for static files (dashboard UI) and Otto proxy
-        if not path.startswith("/api/") or path.startswith("/api/otto"):
+        # Bypass auth for static files (dashboard UI) only.
+        # ponytail: /api/otto was an open proxy to localhost:8765 — now authed.
+        if not path.startswith("/api/"):
             return await call_next(request)
 
         auth_header = request.headers.get("Authorization", "")
@@ -149,13 +151,14 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         self._request_count: int = 0
 
     async def dispatch(self, request: Request, call_next: Any) -> Response:
-        # Key by authenticated user_id (set by AuthMiddleware) when available;
-        # behind a reverse proxy all IPs appear as 127.0.0.1, making IP-based
-        # limiting useless. Fall back to IP for unauthenticated requests.
-        user_id = getattr(request.state, "user_id", None)
-        client_id = str(user_id) if user_id else (
-            request.client.host if request.client else "unknown"
-        )
+        # ponytail: this runs BEFORE AuthMiddleware, so request.state.user_id
+        # is always None here — key by Authorization fingerprint instead,
+        # else all localhost clients share one global bucket (false 429s).
+        auth = request.headers.get("Authorization", "")
+        if auth:
+            client_id = "key:" + hashlib.sha256(auth.encode()).hexdigest()[:32]
+        else:
+            client_id = request.client.host if request.client else "unknown"
         now = time.time()
 
         self._request_count += 1

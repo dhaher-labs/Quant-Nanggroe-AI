@@ -184,13 +184,13 @@ function ExportCenterContent() {
                   <tr key={r.strategy} className="border-t border-white/[0.04] hover:bg-white/[0.02]">
                     <td className="px-3 py-2 font-medium text-white/70">{r.strategy}</td>
                     <td className="px-3 py-2 font-mono tabular-nums text-white/60">{r.n_trades}</td>
-                    <td className={`px-3 py-2 font-mono tabular-nums ${r.total_pnl >= 0 ? "text-emerald-400" : "text-red-400"}`}>
-                      {r.total_pnl >= 0 ? "+" : ""}{r.total_pnl.toFixed(2)}
+                    <td className={`px-3 py-2 font-mono tabular-nums ${(r.total_pnl ?? 0) >= 0 ? "text-emerald-400" : "text-red-400"}`}>
+                      {(r.total_pnl ?? 0) >= 0 ? "+" : ""}{(r.total_pnl ?? 0).toFixed(2)}
                     </td>
-                    <td className="px-3 py-2 font-mono tabular-nums text-white/60">{(r.win_rate * 100).toFixed(1)}%</td>
-                    <td className="px-3 py-2 font-mono tabular-nums text-white/60">{r.avg_pnl.toFixed(2)}</td>
-                    <td className="px-3 py-2 font-mono tabular-nums text-emerald-400/70">+{r.best_trade.toFixed(2)}</td>
-                    <td className="px-3 py-2 font-mono tabular-nums text-red-400/70">{r.worst_trade.toFixed(2)}</td>
+                    <td className="px-3 py-2 font-mono tabular-nums text-white/60">{((r.win_rate ?? 0) * 100).toFixed(1)}%</td>
+                    <td className="px-3 py-2 font-mono tabular-nums text-white/60">{(r.avg_pnl ?? 0).toFixed(2)}</td>
+                    <td className="px-3 py-2 font-mono tabular-nums text-emerald-400/70">+{(r.best_trade ?? 0).toFixed(2)}</td>
+                    <td className="px-3 py-2 font-mono tabular-nums text-red-400/70">{(r.worst_trade ?? 0).toFixed(2)}</td>
                   </tr>
                 ))}
               </tbody>

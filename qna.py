@@ -534,6 +534,70 @@ def run_live(args: argparse.Namespace) -> int:
     return 0
 
 
+#  MODE: TUI — Terminal UI (completeness finishing)
+
+def run_tui(args: argparse.Namespace) -> int:
+    """Terminal UI — live pipeline view in terminal (Rich fallback to plain)."""
+    print(BANNER)
+    print("🖥️  QNA TUI — live terminal dashboard (q to quit)\n")
+    try:
+        import json as _json
+        import urllib.request
+
+        from rich.console import Console
+        from rich.live import Live
+        from rich.panel import Panel
+        from rich.table import Table
+
+        console = Console()
+
+        def fetch_health():
+            try:
+                with urllib.request.urlopen("http://localhost:8000/health", timeout=2) as r:
+                    return _json.load(r)
+            except Exception:
+                return {"status": "offline", "service": "quant-nanggroe-ai"}
+
+        def make_table():
+            h = fetch_health()
+            t = Table(title="Quant Nanggroe AI — TUI (auto refresh 2s) — q to quit", show_header=True)
+            t.add_column("Field", style="cyan")
+            t.add_column("Value", style="white")
+            t.add_row("Service", str(h.get("service", "-")))
+            t.add_row("Status", str(h.get("status", "-")))
+            t.add_row("Trades", str(h.get("journal", {}).get("total_trades", "-")))
+            t.add_row("PnL", str(h.get("journal", {}).get("net_pnl", "-")))
+            t.add_row("Win", f"{h.get('journal', {}).get('wins', '-')} / {h.get('journal', {}).get('losses', '-')}")
+            ks = "ACTIVE" if h.get("kill_switch_active") else "inactive"
+            t.add_row("KillSwitch", ks)
+            return Panel(t, border_style="green" if h.get("status") == "healthy" else "red")
+
+        try:
+            with Live(make_table(), console=console, refresh_per_second=0.5, screen=False) as live:
+                import time as _t
+                for _ in range(300):  # 10 min max, q to quit via Ctrl+C
+                    _t.sleep(2)
+                    live.update(make_table())
+        except KeyboardInterrupt:
+            pass
+        return 0
+    except ImportError:
+        # Fallback plain loop when rich not installed
+        import json as _json
+        import time as _t
+        import urllib.request
+        print("Rich not installed — falling back to plain polling. Install: pip install rich")
+        for _ in range(30):
+            try:
+                with urllib.request.urlopen("http://localhost:8000/health", timeout=2) as r:
+                    h = _json.load(r)
+                print(f"[{_t.strftime('%H:%M:%S')}] {h.get('status')} trades={h.get('journal',{}).get('total_trades')} pnl={h.get('journal',{}).get('net_pnl')} kill={h.get('kill_switch_active')}")
+            except Exception as e:
+                print(f"health fetch failed: {e}")
+            _t.sleep(5)
+        return 0
+
+
 #  MODE: Status / Health Check
 
 def run_status(args: argparse.Namespace) -> int:
@@ -952,7 +1016,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "mode",
         nargs="?",
-        choices=["unified", "cli", "api", "daemon", "web", "status", "stop", "hedge", "live"],
+        choices=["unified", "cli", "api", "daemon", "web", "status", "stop", "hedge", "live", "tui"],
         default="unified",
         help="Launch mode (default: unified)",
     )
@@ -1039,6 +1103,7 @@ def main() -> int:
         "status": run_status,
         "hedge": run_hedge,
         "live": run_live,
+        "tui": run_tui,
         "stop": lambda a: stop_daemon(),
     }
 

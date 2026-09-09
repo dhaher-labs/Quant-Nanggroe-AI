@@ -26,7 +26,7 @@ if not exist "%PY%" set "PY=python"
 REM Auto-generate .env if missing (WIB)
 if not exist "%QNA_ROOT%.env" (
     echo [SETUP] Generating .env WIB ...
-    "%PY%" -c "import secrets,pathlib; k=secrets.token_hex(32); a='qna-'+secrets.token_hex(16); pathlib.Path(r'%QNA_ROOT%.env').write_text(f'QNAI_JWT_SECRET={k}\nQNAI_API_KEY={a}\nQNA_ADMIN_API_KEY={a}\nQNA_LIVE_TRADING=1\nQNA_SCHEDULER_ENABLED=1\nQNA_LOG_LEVEL=INFO\nTZ=Asia/Jakarta\n', encoding='utf-8')" 2>nul
+    "%PY%" -c "import secrets,pathlib; k=secrets.token_hex(32); a='qna-'+secrets.token_hex(16); pathlib.Path(r'%QNA_ROOT%.env').write_text(f'QNAI_JWT_SECRET={k}\nQNAI_API_KEY={a}\nQNA_ADMIN_API_KEY={a}\nQNA_LIVE_TRADING=0\nQNA_SCHEDULER_ENABLED=1\nQNA_LOG_LEVEL=INFO\nTZ=Asia/Jakarta\n', encoding='utf-8')" 2>nul
     echo [SETUP] .env created.
 )
 if "%~1"=="" goto :all
@@ -44,7 +44,7 @@ goto :usage
 
 :api
 echo [QNA] API :8000 ...
-start "QNA-API" /B "%PY%" qna.py api
+start "QNA-API" /min /D "%QNA_ROOT%" cmd /c "%PY%" qna.py api ^> logs\backend.log 2^>^&1
 goto :eof
 
 :daemon
@@ -68,7 +68,11 @@ if not exist "%QNA_ROOT%dashboard\node_modules" (
     popd
 )
 cd /d "%QNA_ROOT%dashboard"
-start "QNA-DASHBOARD" /B cmd /c "npm run dev 2>&1"
+if not exist ".next\BUILD_ID" (
+    echo   production build ...
+    call npm run build >> "%QNA_ROOT%logs\dashboard-build.log" 2>&1
+)
+start "QNA-DASHBOARD" /min /D "%QNA_ROOT%dashboard" cmd /c npm run start ^> ..\logs\dashboard.log 2^>^&1
 cd /d "%QNA_ROOT%"
 echo Dashboard http://localhost:3000
 start http://localhost:3000
@@ -77,7 +81,7 @@ goto :eof
 :test
 echo [QNA] Tests ...
 if "%~2"=="" (
-    "%PY%" -m pytest tests/ -v
+    "%PY%" -m pytest -v
 ) else (
     REM %%* is not updated by SHIFT in cmd.exe, so it previously forwarded the
     REM literal subcommand "test" to pytest. Forward only arguments after it.
@@ -145,20 +149,22 @@ if not exist "%QNA_ROOT%dashboard\node_modules" (
     call npm install --no-audit --no-fund >> "%QNA_ROOT%logs\npm-install.log" 2>&1
     popd
 )
-start "QNA-Dashboard" /min /D "%QNA_ROOT%dashboard" cmd /c npm run dev ^> ..\logs\dashboard.log 2^>^&1
+start "QNA-Dashboard" /min /D "%QNA_ROOT%dashboard" cmd /c npm run start ^> ..\logs\dashboard.log 2^>^&1
 timeout /t 8 /nobreak >nul
 echo      Dashboard launched.
 echo [3/4] Tray ...
-if exist "%QNA_ROOT%scripts\qna_tray.py" (
+set "QNA_TRAY=%QNA_ROOT%qna_tray.py"
+if not exist "%QNA_TRAY%" set "QNA_TRAY=%QNA_ROOT%scripts\qna_tray.py"
+if exist "%QNA_TRAY%" (
     if exist "%QNA_ROOT%.venv\Scripts\pythonw.exe" (
-        start "" "%QNA_ROOT%.venv\Scripts\pythonw.exe" "%QNA_ROOT%scripts\qna_tray.py"
+        start "" "%QNA_ROOT%.venv\Scripts\pythonw.exe" "%QNA_TRAY%"
     ) else (
-        start "" "%QNA_ROOT%.venv\Scripts\python.exe" "%QNA_ROOT%scripts\qna_tray.py"
+        start "" "%QNA_ROOT%.venv\Scripts\python.exe" "%QNA_TRAY%"
     )
     timeout /t 2 /nobreak >nul
     echo      Tray launched.
 ) else (
-    echo      Tray skipped (scripts\qna_tray.py not found).
+    echo      Tray skipped (qna_tray.py not found).
 )
 echo [4/4] Browser ...
 start http://localhost:3000

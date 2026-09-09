@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 
 interface OrderFlowMapProps {
   symbol?: string;
@@ -45,12 +45,23 @@ export default function OrderFlowMap({ symbol = "BTC-USD", tick = 0.01, initialM
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  // ponytail: 503 = no depth feed for this symbol (FX has none, Binance
+  // blocked) — go quiet and stop polling instead of error-spam every 3s.
+  const unavailable = useRef(false);
+
   const fetchOrderBook = useCallback(async () => {
+    if (unavailable.current) return;
     try {
       // ponytail: backend takes single-segment symbols; slash splits the route -> 404
       const apiSymbol = symbol.replace(/\//g, "-");
 
       const res = await fetch(`/api/market/orderbook/${encodeURIComponent(apiSymbol)}?limit=25`);
+      if (res.status === 503) {
+        unavailable.current = true;
+        setData(null);
+        setError(null);
+        return;
+      }
       if (!res.ok) throw new Error(`${res.status}`);
       const json = await res.json();
       setData(json);
@@ -63,6 +74,7 @@ export default function OrderFlowMap({ symbol = "BTC-USD", tick = 0.01, initialM
   }, [symbol]);
 
   useEffect(() => {
+    unavailable.current = false;
     setLoading(true);
     fetchOrderBook();
     const iv = setInterval(fetchOrderBook, 3000);

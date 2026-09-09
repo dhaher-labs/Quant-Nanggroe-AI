@@ -87,6 +87,23 @@ async def get_orderbook(symbol: str, limit: int = 20) -> OrderBookResponse:
         data = await _fetch_ccxt_depth(symbol, limit=limit)
         source = "ccxt_binance"
 
+    # ponytail: MT5 fallback for FX (Binance has no EURUSD.vxc) — bloomberg needs depth
+    if data is None:
+        try:
+            from quant_nanggroe.api.routes.market import _get_exchange_manager
+            from fastapi import Request as _Req
+            # try market_book_get via MT5 if symbol looks FX/metal
+            if ".vxc" in symbol or "/" in symbol or symbol.upper().startswith(("EUR","GBP","USD","XAU","XAG")):
+                import MetaTrader5 as _mt5
+                if _mt5.initialize():
+                    book = _mt5.market_book_get(symbol)
+                    if book:
+                        data = {"bids": [[b.price, b.volume] for b in book if b.type==0], "asks": [[a.price, a.volume] for a in book if a.type==1]}
+                        source = "mt5_book"
+                        _mt5.shutdown()
+        except Exception:
+            pass
+
     if data is None:
         raise HTTPException(
             status_code=503,

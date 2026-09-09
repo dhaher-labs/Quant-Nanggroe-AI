@@ -138,6 +138,123 @@ const PIPELINE_COMPONENTS = [
 
 type PipelineComponent = (typeof PIPELINE_COMPONENTS)[number];
 
+type PipelineCardProps = {
+  component: PipelineComponent;
+  isLast: boolean;
+  componentConfigs: Record<string, Record<string, boolean>>;
+  runMsg: { id: string; text: string } | null;
+  toggleConfig: (componentId: string, key: string) => void;
+  runComponent: (componentId: string) => void;
+};
+
+// ponytail: module scope so expanded state survives parent renders
+function PipelineCard({ component, isLast, componentConfigs, runMsg, toggleConfig, runComponent }: PipelineCardProps) {
+  const [expanded, setExpanded] = useState(false);
+  // ponytail: API stages carry no component fn; fall back or React #130
+  const Icon = typeof component.icon === "function" ? component.icon : Activity;
+  const isOperational = component.status === "operational";
+  const statusColor = isOperational ? "text-emerald-400" : "text-gray-500";
+  const statusBg = isOperational
+    ? "bg-emerald-500/10 border-emerald-500/20"
+    : "bg-gray-500/10 border-gray-500/20";
+
+  return (
+    <div className={`group rounded-xl border ${statusBg} backdrop-blur-sm transition-all duration-300 hover:border-white/20 hover:bg-white/[0.04]`}>
+      <button onClick={() => setExpanded(!expanded)} className="w-full flex items-center gap-4 p-4 text-left">
+        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-white/[0.06] flex items-center justify-center text-xs font-mono text-white/40">
+          {String(component.stage).padStart(2, "0")}
+        </div>
+        <div className={`flex-shrink-0 w-10 h-10 rounded-lg bg-white/[0.04] flex items-center justify-center ${statusColor}`}>
+          <Icon className="w-5 h-5" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-2">
+            <h3 className="text-sm font-medium text-white/90 truncate">{component.name}</h3>
+            <div className={`flex-shrink-0 w-1.5 h-1.5 rounded-full ${isOperational ? "bg-emerald-400" : "bg-gray-500"}`} />
+          </div>
+          <p className="text-xs text-white/40 mt-0.5 line-clamp-1">{component.description}</p>
+        </div>
+        <div className="flex items-center gap-3 flex-shrink-0">
+          <span className={`text-[10px] uppercase tracking-wider font-medium ${statusColor}`}>{component.status}</span>
+          {expanded ? <ChevronDown className="w-4 h-4 text-white/30" /> : <ChevronRight className="w-4 h-4 text-white/30" />}
+        </div>
+      </button>
+
+      {expanded && (
+        <div className="px-4 pb-4 pt-0 border-t border-white/[0.06] animate-slide-up">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3">
+            <div>
+              <h4 className="text-[10px] uppercase tracking-wider text-white/30 font-medium mb-2 flex items-center gap-1.5">
+                <Sliders className="w-3 h-3" /> Configuration
+              </h4>
+              <div className="space-y-1.5">
+                {Object.entries(component.config).map(([key, value]) => (
+                  <div key={key} className="flex items-center justify-between py-1">
+                    <span className="text-xs text-white/40 font-mono">{key.replace(/_/g, " ")}</span>
+                    <div className="flex items-center gap-2">
+                      {typeof value === "boolean" ? (
+                        <button onClick={() => toggleConfig(component.id, key)}
+                          className={`w-8 h-4 rounded-full transition-colors duration-200 cursor-pointer ${componentConfigs[component.id]?.[key] ?? value ? "bg-emerald-500" : "bg-white/[0.1]"} relative`}>
+                          <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-transform duration-200 ${componentConfigs[component.id]?.[key] ?? value ? "translate-x-4" : "translate-x-0.5"}`} />
+                        </button>
+                      ) : (
+                        <span className="text-xs text-white/70 font-mono bg-white/[0.04] px-2 py-0.5 rounded">{String(value)}</span>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div>
+              <h4 className="text-[10px] uppercase tracking-wider text-white/30 font-medium mb-2 flex items-center gap-1.5">
+                <Activity className="w-3 h-3" /> Metrics
+              </h4>
+              <div className="space-y-1.5">
+                {Object.entries(component.metrics).map(([key, value]) => (
+                  <div key={key} className="flex items-center justify-between py-1">
+                    <span className="text-xs text-white/40 font-mono">{key.replace(/_/g, " ")}</span>
+                    <span className="text-xs text-emerald-400/80 font-mono">{String(value)}</span>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 flex gap-2">
+                <button
+                  onClick={() => runComponent(component.id)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-[10px] uppercase tracking-wider font-medium transition-colors duration-200 border border-emerald-500/20 active:scale-95"
+                  title={`Run ${component.id}`}
+                >
+                  <Play className="w-3 h-3" /> Run
+                </button>
+                <button
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-white/60 text-[10px] uppercase tracking-wider font-medium transition-colors duration-200 border border-white/[0.06] active:scale-95"
+                  title={`Configure ${component.id}`}
+                >
+                  <Sliders className="w-3 h-3" /> Configure
+                </button>
+                <button
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-white/40 text-[10px] uppercase tracking-wider font-medium transition-colors duration-200 border border-white/[0.06] active:scale-95"
+                  title={`View logs for ${component.id}`}
+                >
+                  <FileText className="w-3 h-3" /> Logs
+                </button>
+              </div>
+              {runMsg?.id === component.id && (
+                <p className="mt-2 text-[11px] font-mono text-white/50">{runMsg.text}</p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {!isLast && (
+        <div className="flex justify-center pb-0">
+          <div className="w-px h-4 bg-gradient-to-b from-white/[0.08] to-transparent" />
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function PipelinePage() {
   const { killSwitch } = useAppStore();
   const [autoRefresh, setAutoRefresh] = useState(true);
@@ -204,114 +321,6 @@ export default function PipelinePage() {
   const components = liveData ?? [];
   const usingFallback = !liveData;
   const filtered = filter === "all" ? components : components.filter((c: PipelineComponent) => c.status === filter);
-
-  // ── PipelineCard (moved inside for closure access) ─────────────
-  function PipelineCard({ component, index }: { component: PipelineComponent; index: number }) {
-    const [expanded, setExpanded] = useState(false);
-    // ponytail: API stages carry no component fn; fall back or React #130
-    const Icon = typeof component.icon === "function" ? component.icon : Activity;
-    const isOperational = component.status === "operational";
-    const statusColor = isOperational ? "text-emerald-400" : "text-gray-500";
-    const statusBg = isOperational
-      ? "bg-emerald-500/10 border-emerald-500/20"
-      : "bg-gray-500/10 border-gray-500/20";
-
-    return (
-      <div className={`group rounded-xl border ${statusBg} backdrop-blur-sm transition-all duration-300 hover:border-white/20 hover:bg-white/[0.04]`}>
-        <button onClick={() => setExpanded(!expanded)} className="w-full flex items-center gap-4 p-4 text-left">
-          <div className="flex-shrink-0 w-8 h-8 rounded-full bg-white/[0.06] flex items-center justify-center text-xs font-mono text-white/40">
-            {String(component.stage).padStart(2, "0")}
-          </div>
-          <div className={`flex-shrink-0 w-10 h-10 rounded-lg bg-white/[0.04] flex items-center justify-center ${statusColor}`}>
-            <Icon className="w-5 h-5" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm font-medium text-white/90 truncate">{component.name}</h3>
-              <div className={`flex-shrink-0 w-1.5 h-1.5 rounded-full ${isOperational ? "bg-emerald-400" : "bg-gray-500"}`} />
-            </div>
-            <p className="text-xs text-white/40 mt-0.5 line-clamp-1">{component.description}</p>
-          </div>
-          <div className="flex items-center gap-3 flex-shrink-0">
-            <span className={`text-[10px] uppercase tracking-wider font-medium ${statusColor}`}>{component.status}</span>
-            {expanded ? <ChevronDown className="w-4 h-4 text-white/30" /> : <ChevronRight className="w-4 h-4 text-white/30" />}
-          </div>
-        </button>
-
-        {expanded && (
-          <div className="px-4 pb-4 pt-0 border-t border-white/[0.06] animate-slide-up">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-3">
-              <div>
-                <h4 className="text-[10px] uppercase tracking-wider text-white/30 font-medium mb-2 flex items-center gap-1.5">
-                  <Sliders className="w-3 h-3" /> Configuration
-                </h4>
-                <div className="space-y-1.5">
-                  {Object.entries(component.config).map(([key, value]) => (
-                    <div key={key} className="flex items-center justify-between py-1">
-                      <span className="text-xs text-white/40 font-mono">{key.replace(/_/g, " ")}</span>
-                      <div className="flex items-center gap-2">
-                        {typeof value === "boolean" ? (
-                          <button onClick={() => toggleConfig(component.id, key)}
-                            className={`w-8 h-4 rounded-full transition-colors duration-200 cursor-pointer ${componentConfigs[component.id]?.[key] ?? value ? "bg-emerald-500" : "bg-white/[0.1]"} relative`}>
-                            <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-transform duration-200 ${componentConfigs[component.id]?.[key] ?? value ? "translate-x-4" : "translate-x-0.5"}`} />
-                          </button>
-                        ) : (
-                          <span className="text-xs text-white/70 font-mono bg-white/[0.04] px-2 py-0.5 rounded">{String(value)}</span>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-              <div>
-                <h4 className="text-[10px] uppercase tracking-wider text-white/30 font-medium mb-2 flex items-center gap-1.5">
-                  <Activity className="w-3 h-3" /> Metrics
-                </h4>
-                <div className="space-y-1.5">
-                  {Object.entries(component.metrics).map(([key, value]) => (
-                    <div key={key} className="flex items-center justify-between py-1">
-                      <span className="text-xs text-white/40 font-mono">{key.replace(/_/g, " ")}</span>
-                      <span className="text-xs text-emerald-400/80 font-mono">{String(value)}</span>
-                    </div>
-                  ))}
-                </div>
-                <div className="mt-3 flex gap-2">
-                  <button
-                    onClick={() => runComponent(component.id)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-[10px] uppercase tracking-wider font-medium transition-colors duration-200 border border-emerald-500/20 active:scale-95"
-                    title={`Run ${component.id}`}
-                  >
-                    <Play className="w-3 h-3" /> Run
-                  </button>
-                  <button
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-white/60 text-[10px] uppercase tracking-wider font-medium transition-colors duration-200 border border-white/[0.06] active:scale-95"
-                    title={`Configure ${component.id}`}
-                  >
-                    <Sliders className="w-3 h-3" /> Configure
-                  </button>
-                  <button
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-white/[0.08] text-white/40 text-[10px] uppercase tracking-wider font-medium transition-colors duration-200 border border-white/[0.06] active:scale-95"
-                    title={`View logs for ${component.id}`}
-                  >
-                    <FileText className="w-3 h-3" /> Logs
-                  </button>
-                </div>
-                {runMsg?.id === component.id && (
-                  <p className="mt-2 text-[11px] font-mono text-white/50">{runMsg.text}</p>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {index < components.length - 1 && (
-          <div className="flex justify-center pb-0">
-            <div className="w-px h-4 bg-gradient-to-b from-white/[0.08] to-transparent" />
-          </div>
-        )}
-      </div>
-    );
-  }
 
   if (loading) {
     return (
@@ -413,7 +422,7 @@ export default function PipelinePage() {
 
       <div className="space-y-1">
         {filtered.map((component: PipelineComponent, index: number) => (
-          <PipelineCard key={component.id} component={component} index={index} />
+          <PipelineCard key={component.id} component={component} isLast={index === filtered.length - 1} componentConfigs={componentConfigs} runMsg={runMsg} toggleConfig={toggleConfig} runComponent={runComponent} />
         ))}
       </div>
     </div>

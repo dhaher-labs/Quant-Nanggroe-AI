@@ -757,8 +757,19 @@ class TestExecutionManager(unittest.TestCase):
         self.assertEqual(route, "first")
 
     def test_route_order_no_brokers(self):
-        route = self.manager._route_order(self.order)
-        self.assertEqual(route, "paper")
+        from unittest.mock import patch
+
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("QNA_ALLOW_PAPER", None)
+            with self.assertRaises(RuntimeError):
+                self.manager._route_order(self.order)
+
+    def test_route_order_no_brokers_paper_opt_in(self):
+        from unittest.mock import patch
+
+        with patch.dict(os.environ, {"QNA_ALLOW_PAPER": "1"}):
+            route = self.manager._route_order(self.order)
+            self.assertEqual(route, "paper")
 
     def test_audit_log_returns_copy(self):
         log = self.manager.get_audit_log()

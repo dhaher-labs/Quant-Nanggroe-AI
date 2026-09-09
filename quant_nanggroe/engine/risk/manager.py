@@ -539,18 +539,38 @@ class RiskManager:
 
         # Suspicious zero PnL check: if there's been trading activity but PnL
         # reports 0.0, the PnL sync likely isn't wired to live broker P&L.
+        # Fail-closed: BLOCK, not just warn — a 0.0 PnL would make daily/weekly
+        # loss vetoes a no-op, allowing unlimited loss.
         if self.state.trade_count_week > 0 and _weekly_abs == 0.0:
-            logger.warning(
-                "Weekly PnL is 0.0 after %d trades this week — PnL sync may not "
-                "be connected to live broker. Weekly loss veto will be a no-op.",
+            logger.critical(
+                "BLOCKED: Weekly PnL is 0.0 after %d trades this week — PnL sync may not "
+                "be connected to live broker. Trading halted until PnL sync recovers.",
                 self.state.trade_count_week,
             )
+            return {
+                "symbol": symbol,
+                "direction": direction.upper(),
+                "verdict": "VETOED",
+                "reason": "PNL_SYNC_ZERO_WEEKLY",
+                "message": "Weekly PnL is 0.0 after trading activity — PnL sync unverifiable. Trading halted.",
+                "failed_checkpoints": ["pnl_sync_zero_weekly"],
+                "timestamp": datetime.now().isoformat(),
+            }
         if self.state.trade_count_today > 0 and _daily_abs == 0.0:
-            logger.warning(
-                "Daily PnL is 0.0 after %d trades today — PnL sync may not "
-                "be connected to live broker. Daily loss veto will be a no-op.",
+            logger.critical(
+                "BLOCKED: Daily PnL is 0.0 after %d trades today — PnL sync may not "
+                "be connected to live broker. Trading halted until PnL sync recovers.",
                 self.state.trade_count_today,
             )
+            return {
+                "symbol": symbol,
+                "direction": direction.upper(),
+                "verdict": "VETOED",
+                "reason": "PNL_SYNC_ZERO_DAILY",
+                "message": "Daily PnL is 0.0 after trading activity — PnL sync unverifiable. Trading halted.",
+                "failed_checkpoints": ["pnl_sync_zero_daily"],
+                "timestamp": datetime.now().isoformat(),
+            }
         result = self.check_gate.evaluate(
             symbol=symbol,
             direction=direction,

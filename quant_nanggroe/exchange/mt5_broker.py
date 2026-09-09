@@ -246,6 +246,15 @@ class MT5Broker(ExchangeInterface):
             if login and password and server and path:
                 # Already logged in via initialize() — skip duplicate login
                 pass
+            elif not login and not password and not server:
+                # ponytail: no creds = attach to open terminal, verify login.
+                if mt5.account_info() is None:
+                    self._state = ExchangeState.ERROR
+                    raise ConnectionError(
+                        "MT5 terminal has no logged-in account; "
+                        "provide login/password/server",
+                        exchange="mt5",
+                    )
             else:
                 try:
                     login_id = int(login)
@@ -789,6 +798,25 @@ class MT5Broker(ExchangeInterface):
 
     # ----- Market data -----
 
+    def _resolve(self, symbol: str) -> str:
+        """Resolve bare symbol to broker-suffixed name (EURUSD -> EURUSD.vx).
+
+        ponytail: shared probe; Valetax suffix varies by account.
+        """
+        if "." in symbol:
+            return symbol
+        for cand in (symbol, symbol + ".vx", symbol + ".vxc", symbol + ".m"):
+            try:
+                self._mt5.symbol_select(cand, True)
+            except Exception:
+                pass
+            try:
+                if self._mt5.symbol_info(cand) is not None:
+                    return cand
+            except Exception:
+                pass
+        return symbol
+
     async def get_ohlcv(
         self,
         symbol: str,
@@ -814,7 +842,9 @@ class MT5Broker(ExchangeInterface):
             if tf_enum is None:
                 raise MarketDataError(f"Invalid timeframe: {timeframe}", exchange="mt5")
 
-            rates = self._mt5.copy_rates_from_pos(symbol, tf_enum, 0, limit)
+            # ponytail: Valetax lists FX suffixed (EURUSD.vx); bare returns None.
+            resolved = self._resolve(symbol)
+            rates = self._mt5.copy_rates_from_pos(resolved, tf_enum, 0, limit)
             if rates is None:
                 return []
 
@@ -822,7 +852,7 @@ class MT5Broker(ExchangeInterface):
             for r in rates:
                 ts = datetime.fromtimestamp(r["time"], tz=timezone.utc)
                 result.append(OHLCV(
-                    symbol=symbol,
+                    symbol=resolved,
                     timestamp=ts,
                     open=float(r["open"]),
                     high=float(r["high"]),
@@ -852,6 +882,7 @@ class MT5Broker(ExchangeInterface):
         """
         self._require_mt5()
         try:
+            symbol = self._resolve(symbol)
             tick = self._mt5.symbol_info_tick(symbol)
             if tick is None:
                 raise MarketDataError(
