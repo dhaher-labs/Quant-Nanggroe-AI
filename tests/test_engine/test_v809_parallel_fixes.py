@@ -72,6 +72,7 @@ class TestDuplicateGateSideSemantics(unittest.TestCase):
         em.set_kill_switch(MagicMock())
         em.set_risk_manager(MagicMock())
         em._risk_manager.check_trade.return_value = {"verdict": "APPROVED"}
+        em._risk_manager.state.current_equity = 10_000.0
         ks = MagicMock()
         ks.can_trade.return_value = True
         ks.check_auto_activate.return_value = None
@@ -129,6 +130,8 @@ class TestConnectorSideNormalization(unittest.TestCase):
             ORDER_TYPE_BUY = 0
             ORDER_TYPE_SELL = 1
             ORDER_FILLING_FOK = 0
+            ORDER_FILLING_IOC = 1
+            ORDER_FILLING_RETURN = 2
             ORDER_TIME_GTC = 0
             TRADE_RETCODE_DONE = 10009
 
@@ -137,6 +140,9 @@ class TestConnectorSideNormalization(unittest.TestCase):
 
             def symbol_info_tick(self, s):
                 return SimpleNamespace(ask=1.1000, bid=1.0998)
+
+            def symbol_info(self, s):
+                return SimpleNamespace(name=s, trade_mode=4)
 
             def order_send(self, req):
                 calls["type"] = req["type"]
@@ -147,7 +153,7 @@ class TestConnectorSideNormalization(unittest.TestCase):
         b.connected = True
         b.magic = 0
         b._mt5 = _MT5Stub()
-        b._available_symbols = {"eurusd": "EURUSD"}
+        b._available_symbols = {"eurusd": ("EURUSD", 4)}
 
         eng_order = SimpleNamespace(
             symbol="EURUSD", side=OrderSide.BUY, quantity=0.01,

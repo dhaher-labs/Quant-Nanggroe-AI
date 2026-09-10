@@ -65,6 +65,7 @@ class TestOnePositionPerSymbol(unittest.TestCase):
         em.set_risk_manager(MagicMock())
         # neutralize risk verdict to APPROVED so we isolate the duplicate check
         em._risk_manager.check_trade.return_value = {"verdict": "APPROVED"}
+        em._risk_manager.state.current_equity = 10_000.0
         ks = MagicMock()
         ks.can_trade.return_value = True
         ks.check_auto_activate.return_value = None

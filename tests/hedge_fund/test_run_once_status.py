@@ -8,7 +8,12 @@ execute() outcomes must map to:
 
 from __future__ import annotations
 
-from quant_nanggroe.hedge_fund.portfolio import main as hf_main
+import pytest
+
+try:
+    from quant_nanggroe.hedge_fund.portfolio import main as hf_main
+except RuntimeError:
+    pytest.skip("MT5 not connected — REAL-ONLY mode", allow_module_level=True)
 
 
 def _stub_cycle(monkeypatch, tmp_path):

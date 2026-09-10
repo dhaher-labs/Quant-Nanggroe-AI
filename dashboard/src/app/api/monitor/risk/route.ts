@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
   const target = `${BACKEND}/api/monitor/risk${url.search}`;
   const body = await request.text().catch(() => undefined);
   const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (API_KEY) headers["Authorization"] = `Bearer ${API_KEY}`;
+  if (API_KEY) headers["Authorization"] = `ApiKey ${API_KEY}`;
   try {
     const r = await fetch(target, {
       method: "POST",
@@ -44,7 +44,7 @@ export async function PUT(request: NextRequest) {
   const target = `${BACKEND}/api/monitor/risk${url.search}`;
   const body = await request.text().catch(() => undefined);
   const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (API_KEY) headers["Authorization"] = `Bearer ${API_KEY}`;
+  if (API_KEY) headers["Authorization"] = `ApiKey ${API_KEY}`;
   try {
     const r = await fetch(target, {
       method: "PUT",

@@ -40,7 +40,7 @@ function formatQty(q: number): string {
   return q.toFixed(4);
 }
 
-export default function OrderFlowMap({ symbol = "BTC-USD", tick = 0.01, initialMid = 0 }: OrderFlowMapProps) {
+export default function OrderFlowMap({ symbol = "EURUSD", tick = 0.01, initialMid = 0 }: OrderFlowMapProps) {
   const [data, setData] = useState<OrderBookData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

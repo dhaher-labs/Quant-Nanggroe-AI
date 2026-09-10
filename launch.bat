@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableDelayedExpansion
 REM ═══════════════════════════════════════════════════════════════════════
-REM  QNA v8.1.1 — Single Complete Launcher (WIB UTC+7)
+REM  QNA v8.1.5 — Single Complete Launcher (WIB UTC+7)
 REM  ONE BAT TO RULE THEM ALL — api/daemon/dashboard/test/status/all
 REM ═══════════════════════════════════════════════════════════════════════
 REM  Usage:
@@ -102,7 +102,7 @@ goto :eof
 
 :weekly_reset
 echo [QNA] Weekly reset WIB manual (owner override) ...
-"%PY%" -c "import json,pathlib; p=pathlib.Path('data/weekly_override.json'); p.write_text(json.dumps({'weekly_pnl':0.0,'until':'2026-09-01T00:00:00+07:00','reason':'owner override weekly reset via launch.bat weekly-reset','created_at':'2026-08-28T10:30:00+07:00'},indent=2),encoding='utf-8'); print('  weekly_override.json -> 0 until 2026-09-01 WIB')" 2>nul
+"%PY%" -c "import json,pathlib; p=pathlib.Path('data/weekly_override.json'); p.write_text(json.dumps({'weekly_pnl':0.0,'reason':'owner override weekly reset via launch.bat weekly-reset','created_at':'2026-08-28T10:30:00+07:00'},indent=2),encoding='utf-8'); print('  weekly_override.json -> 0 WIB')" 2>nul
 powershell -Command "Set-Content 'data\persistence\risk_COLON_weekly_pnl.json' '{\"value\": 0.0, \"updated_at\": \"2026-08-28T10:30:00+07:00\"}' -NoNewline; Set-Content 'data\persistence\risk_COLON_daily_pnl.json' '{\"value\": 0.0, \"updated_at\": \"2026-08-28T10:30:00+07:00\"}' -NoNewline; Write-Host '  persistence weekly/daily -> 0 WIB'" 2>nul
 echo  Done. Restart daemon: launch.bat daemon
 goto :eof
@@ -129,11 +129,11 @@ echo  QNA_LOG_LEVEL=DEBUG  WIB UTC+7
 goto :eof
 
 :all
-title QNA v8.1.1 — Autonomous Hedge Fund (WIB)
+title QNA v8.1.5 — Autonomous Hedge Fund (WIB)
 color 0A
 echo.
 echo  ╔════════════════════════════════════════════╗
-echo  ║   Quant-Nanggroe-AI v8.1.1 WIB            ║
+echo  ║   Quant-Nanggroe-AI v8.1.5 WIB            ║
 echo  ║   Autonomous Quant Hedge Fund              ║
 echo  ║   FX / Commodity MT5  |  WIB UTC+7         ║
 echo  ╚════════════════════════════════════════════╝
@@ -185,7 +185,7 @@ pause
 goto :eof
 
 :usage
-echo QNA v8.1.1 — Single Launcher WIB
+echo QNA v8.1.5 — Single Launcher WIB
 echo.
 echo Usage:
 echo   launch.bat              All-in-One

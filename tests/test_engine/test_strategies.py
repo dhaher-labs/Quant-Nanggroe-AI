@@ -103,7 +103,7 @@ class TestStrategyRegistry:
         strategies = StrategyRegistry.list_strategies()
         assert "wyckoff" in strategies
         assert "smc" in strategies
-        assert "ict" in strategies
+        assert "ict_ote" in strategies
         assert "fibonacci" in strategies
         assert "unified_retail" in strategies
 
@@ -180,13 +180,13 @@ class TestSMCStrategy:
 class TestICTStrategy:
     def test_construction(self):
         strategy = ICTStrategy()
-        assert strategy.name == "ict"
+        assert strategy.name == "ict_ote"
 
     def test_generate_signal(self, sample_ohlcv):
         strategy = ICTStrategy()
         signal = strategy.generate_signal(sample_ohlcv, symbol="AAPL")
         assert isinstance(signal, StrategySignal)
-        assert signal.strategy_name == "ict"
+        assert signal.strategy_name == "ict_ote"
 
     def test_ote_zone(self):
         """Test OTE zone detection."""

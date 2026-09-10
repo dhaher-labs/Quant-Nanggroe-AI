@@ -1300,7 +1300,9 @@ class TestWhatsAppRouter:
         assert router is not None
 
     def test_router_prefix(self):
-        assert router.prefix == "/whatsapp"
+        # prefix is set at include_router() in app.py, not on APIRouter() itself
+        routes = [r.path for r in router.routes]
+        assert any("webhook" in p for p in routes), f"no webhook route in router: {routes}"
 
     def test_router_has_webhook(self):
         routes = [r.path for r in router.routes]

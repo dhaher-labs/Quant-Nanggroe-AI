@@ -17,4 +17,6 @@ WalkForwardRegistry = _mod.WalkForwardRegistry
 StrategyMetaRegistry = _mod.StrategyMetaRegistry
 WalkForwardResult = _mod.WalkForwardResult
 StrategyMetadata = _mod.StrategyMetadata
-__all__ = ["WalkForwardRegistry", "StrategyMetaRegistry", "WalkForwardResult", "StrategyMetadata"]
+compute_factor_exposures = _mod.compute_factor_exposures
+sharpe_ci_to_registry = _mod.sharpe_ci_to_registry
+__all__ = ["WalkForwardRegistry", "StrategyMetaRegistry", "WalkForwardResult", "StrategyMetadata", "compute_factor_exposures", "sharpe_ci_to_registry"]
